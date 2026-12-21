@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { dueLabel, fmtDate, taka, todayLocal } from '../lib/format';
+import DateField from '../components/DateField';
 import { statusBadgeClass } from '../lib/garments';
 import { useBn } from '../lib/prefs';
 import type { DashboardData, Order } from '../lib/types';
@@ -250,23 +251,11 @@ export default function Dashboard() {
             <>
               <div className="min-w-[140px] flex-1">
                 <label className="label" htmlFor="from-date">From</label>
-                <input
-                  id="from-date"
-                  type="date"
-                  className="input"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                />
+                <DateField id="from-date" value={fromDate} onChange={setFromDate} />
               </div>
               <div className="min-w-[140px] flex-1">
                 <label className="label" htmlFor="to-date">To</label>
-                <input
-                  id="to-date"
-                  type="date"
-                  className="input"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                />
+                <DateField id="to-date" value={toDate} onChange={setToDate} />
               </div>
             </>
           )}

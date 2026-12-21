@@ -21,6 +21,7 @@ import {
   StyleNotesInput,
   UnitToggle,
 } from '../components/MeasurementParts';
+import DateField from '../components/DateField';
 import type {
   Customer,
   CustomerDetail,
@@ -640,12 +641,7 @@ export default function NewOrder() {
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Field label="Delivery Date" hint="ডেলিভারি">
-                  <input
-                    type="date"
-                    className="input"
-                    value={deliveryDate}
-                    onChange={(e) => setDeliveryDate(e.target.value)}
-                  />
+                  <DateField value={deliveryDate} onChange={setDeliveryDate} />
                 </Field>
                 <Field label="Total Amount (৳)" hint="মোট">
                   <input
