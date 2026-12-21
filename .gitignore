@@ -6,3 +6,5 @@ local.db
 local.db-*
 *.log
 .DS_Store
+.dev.vars
+.wrangler

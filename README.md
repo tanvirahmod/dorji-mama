@@ -34,18 +34,19 @@ npm run build             # type-check + build frontend into dist/
 npm start                 # Express serves /api/* and dist/ with SPA fallback
 ```
 
-## Deploy to Coolify (self-hosted server)
+## Deploy to Cloudflare Pages (no server needed)
 
-This project ships a `Dockerfile`, so Coolify can build and run it as one container. Data lives in Turso, so the container needs no volume and redeploys keep all data.
+The frontend builds to `dist/` and is served as static files. The `/api/*` backend runs as one Cloudflare Pages Function (`functions/api/[[path]].js` → `functions/_lib/api.js`), which uses the same Turso database and the same requests and responses as the local Express server. Data stays in Turso.
 
-1. Push this project to a Git repository (GitHub, GitLab, or Gitea). Do **not** commit `.env`.
-2. In Coolify, open your **Project → Environment** and click **+ Add Resource → Application** (public or private Git repository).
-3. Connect the repository and set:
-   - **Build Pack:** `Dockerfile` (Coolify detects the `Dockerfile` in the repo root).
-   - **Ports Exposes:** `3000`
-   - **Domain:** your own domain or a Coolify-generated one. Coolify sets up HTTPS (Let's Encrypt) for you.
-   - **Health Check Path:** `/api/health` (the image also has a built-in `HEALTHCHECK`).
-4. Open the **Environment Variables** tab and add:
+1. Push this project to GitHub (do **not** commit `.env`).
+2. In the Cloudflare dashboard, open **Workers & Pages → Create → Pages → Connect to Git** and select the repository.
+3. Use these build settings:
+   - **Framework preset:** `Vite` (or None)
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+
+   The `functions/` folder is picked up automatically, and `public/_redirects` adds the SPA fallback for page routes.
+4. Open **Settings → Variables and Secrets** (for Production) and add:
 
    | Key | Value |
    | --- | --- |
@@ -54,17 +55,18 @@ This project ships a `Dockerfile`, so Coolify can build and run it as one contai
    | `ADMIN_PIN` | your 4–6 digit shop PIN |
    | `SESSION_SECRET` | a long random string (e.g. `openssl rand -hex 32`) |
 
-   `PORT` and `NODE_ENV=production` are already set in the image. In production `ADMIN_PIN` must be set; the fallback PIN `1234` is used only in development when `ADMIN_PIN` is unset. Leave `HOST` unset; the container listens on `0.0.0.0`.
-5. Click **Deploy**. When the build finishes, open your domain and log in with your PIN.
+   Do not set `PORT`, `HOST` or `NODE_ENV`. `ADMIN_PIN` and `SESSION_SECRET` are both required on Cloudflare.
+5. Click **Save and Deploy**. When the build finishes, open `https://<project>.pages.dev` and log in with your PIN.
 
 Notes:
 
-- The container listens on `PORT` (default `3000`) and binds to `0.0.0.0`.
-- Tables are created automatically on first start. No manual migration step is needed.
-- Turso credentials stay on the server and are never sent to the browser or baked into the image (`.env` is in `.dockerignore`).
-- The session cookie is `Secure` in production, so open the app over HTTPS. Coolify domains are HTTPS by default.
-- To update: push a new commit, then click **Redeploy** in Coolify.
-- To test the image locally (with Docker): `docker build -t dorji-mama .` then `docker run --rm -p 3000:3000 --env-file .env dorji-mama`.
+- Tables are created automatically on the first API call. No manual migration step is needed.
+- Turso credentials stay in the Pages Function and are never sent to the browser.
+- The session cookie is `Secure` when the site is opened over HTTPS (Pages always uses HTTPS).
+- To update: push a new commit to `main`; Cloudflare deploys it automatically.
+- Free plan limits (Cloudflare Pages Functions): a daily request limit. A small shop stays far below it, and the app never sleeps.
+- To test the Pages version locally: copy the four variables above into a `.dev.vars` file, run `npm run build`, then `npx wrangler pages dev dist` and open `http://127.0.0.1:8787`.
+- The Express server (`server/`) and `Dockerfile` are kept for local development and self-hosting; Cloudflare Pages does not use them.
 
 ## API overview
 
@@ -87,10 +89,14 @@ Notes:
 ## Project structure
 
 ```
+functions/
+  api/[[path]].js  Cloudflare Pages Function for /api/*
+  _lib/api.js      API routes for Workers runtime (WebCrypto + libsql web client)
+  _lib/seed.js     Sample data for manual seeding (shared with the Express server)
 server/
-  index.js    Express app: auth, routes, static frontend, SPA fallback
+  index.js    Express app for local development: auth, routes, static frontend
   db.js       Turso client, query helpers, idempotent migrations
-  seed.js     Sample data for manual seeding
+  seed.js     Sample data wrapper for the Express server
 src/
   lib/        API client, garment presets, formatting, types
   components/ Layout, measurement inputs
