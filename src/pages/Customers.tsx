@@ -130,6 +130,8 @@ export default function Customers() {
   const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +154,22 @@ export default function Customers() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q, page]);
+  }, [q, page, refresh]);
+
+  async function deleteCustomer(c: Customer) {
+    const extra = c.order_count ? ` This also deletes ${c.order_count} order${c.order_count === 1 ? '' : 's'} and all measurements.` : ' This also deletes all measurements.';
+    if (!window.confirm(`Delete ${c.name}?${extra} This cannot be undone.`)) return;
+    setDeletingId(c.id);
+    setError(null);
+    try {
+      await api.del(`/api/customers/${c.id}`);
+      setRefresh((n) => n + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the customer.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   function goToPage(next: number) {
     if (next < 1 || next > totalPages || next === page) return;
@@ -226,30 +243,46 @@ export default function Customers() {
       ) : (
         <div className="space-y-2">
           {list.map((c) => (
-            <Link
+            <div
               key={c.id}
-              to={`/customers/${c.id}`}
-              className="card flex items-center justify-between gap-3 px-4 py-3 transition hover:border-emerald-300 hover:bg-emerald-50/40"
+              className="card flex items-center gap-2 pr-2 transition hover:border-emerald-300 hover:bg-emerald-50/40"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
-                  {c.name.trim().charAt(0).toUpperCase() || '?'}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-stone-900">{c.name}</p>
-                  <p className="truncate text-xs text-stone-500">
-                    {c.phone} · {c.gender}
-                    {c.last_garment_type ? ` · ${c.last_garment_type}` : ''}
+              <Link to={`/customers/${c.id}`} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
+                    {c.name.trim().charAt(0).toUpperCase() || '?'}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-stone-900">{c.name}</p>
+                    <p className="truncate text-xs text-stone-500">
+                      {c.phone} · {c.gender}
+                      {c.last_garment_type ? ` · ${c.last_garment_type}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  {showWeight && <p className="text-sm font-bold text-stone-800">{kg(c.weight_kg)}</p>}
+                  <p className="text-[11px] text-stone-500">
+                    {c.last_measured_at ? `Measured ${fmtDate(c.last_measured_at)}` : 'Not measured yet'}
                   </p>
                 </div>
-              </div>
-              <div className="shrink-0 text-right">
-                {showWeight && <p className="text-sm font-bold text-stone-800">{kg(c.weight_kg)}</p>}
-                <p className="text-[11px] text-stone-500">
-                  {c.last_measured_at ? `Measured ${fmtDate(c.last_measured_at)}` : 'Not measured yet'}
-                </p>
-              </div>
-            </Link>
+              </Link>
+              <button
+                type="button"
+                onClick={() => deleteCustomer(c)}
+                disabled={deletingId === c.id}
+                aria-label={`Delete ${c.name}`}
+                title="Delete customer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                  <path d="M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </div>
           ))}
           {list.length > 0 && (
             <div className="flex flex-col items-center gap-2 pt-2 sm:flex-row sm:justify-between">

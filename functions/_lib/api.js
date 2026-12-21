@@ -107,6 +107,11 @@ const MIGRATIONS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id)`,
   `CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payments(paid_at)`,
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT ${NOW}
+  )`,
 ];
 
 // One client per isolate (reused across requests). Works with libsql:// and https:// Turso URLs.
@@ -929,6 +934,41 @@ route('POST', '/api/orders/:id/payments', async ({ params, request, env }) => {
   await run(client, 'UPDATE orders SET advance_paid = ?, due_amount = ? WHERE id = ?', [paid, newDue, id]);
 
   return json(await getOrderFull(client, id), 201);
+});
+
+// ----- settings
+
+const SETTING_KEYS = ['show_women', 'show_weight'];
+
+async function readSettings(client) {
+  const out = { show_women: true, show_weight: true };
+  const rows = await all(client, 'SELECT key, value FROM settings');
+  for (const row of rows) {
+    if (SETTING_KEYS.includes(row.key)) out[row.key] = row.value !== '0';
+  }
+  return out;
+}
+
+route('GET', '/api/settings', async ({ env }) => {
+  const client = await getClient(env);
+  return json(await readSettings(client));
+});
+
+route('PUT', '/api/settings', async ({ request, env }) => {
+  const client = await getClient(env);
+  const b = await readBody(request);
+  const now = nowIso();
+  for (const key of SETTING_KEYS) {
+    if (b[key] === undefined) continue;
+    if (typeof b[key] !== 'boolean') throw new HttpError(400, `${key} must be true or false.`);
+    await run(
+      client,
+      `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      [key, b[key] ? '1' : '0', now]
+    );
+  }
+  return json(await readSettings(client));
 });
 
 // ----- backup & seed

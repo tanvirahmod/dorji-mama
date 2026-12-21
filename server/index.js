@@ -798,6 +798,44 @@ app.post(
   })
 );
 
+// ----- settings
+
+const SETTING_KEYS = ['show_women', 'show_weight'];
+
+async function readSettings() {
+  const out = { show_women: true, show_weight: true };
+  const rows = await all('SELECT key, value FROM settings');
+  for (const row of rows) {
+    if (SETTING_KEYS.includes(row.key)) out[row.key] = row.value !== '0';
+  }
+  return out;
+}
+
+app.get(
+  '/api/settings',
+  ah(async (_req, res) => {
+    res.json(await readSettings());
+  })
+);
+
+app.put(
+  '/api/settings',
+  ah(async (req, res) => {
+    const b = req.body || {};
+    const now = nowIso();
+    for (const key of SETTING_KEYS) {
+      if (b[key] === undefined) continue;
+      if (typeof b[key] !== 'boolean') throw new HttpError(400, `${key} must be true or false.`);
+      await run(
+        `INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        [key, b[key] ? '1' : '0', now]
+      );
+    }
+    res.json(await readSettings());
+  })
+);
+
 // ----- backup & seed
 
 app.get(

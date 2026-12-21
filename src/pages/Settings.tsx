@@ -33,7 +33,7 @@ function ToggleRow({
 }
 
 export default function Settings() {
-  const { showBn, showWomen, setShowWomen, showWeight, setShowWeight } = useBn();
+  const { showBn, showWomen, setShowWomen, showWeight, setShowWeight, settingsSaving, settingsError } = useBn();
 
   return (
     <div className="space-y-5">
@@ -41,7 +41,10 @@ export default function Settings() {
         <h1 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
           Settings {showBn && <span className="bn ml-1">সেটিংস</span>}
         </h1>
-        <p className="text-xs text-stone-500 sm:text-sm">Choose what appears in the shop forms. Changes are saved on this device.</p>
+        <p className="text-xs text-stone-500 sm:text-sm">
+          Choose what appears in the shop forms. Changes are saved to the shop database.
+          {settingsSaving && <span className="ml-1 font-medium text-stone-600">Saving…</span>}
+        </p>
       </div>
 
       <section className="card space-y-3 p-4 sm:p-5">
@@ -64,6 +67,12 @@ export default function Settings() {
           checked={showWeight}
           onChange={setShowWeight}
         />
+
+        {settingsError && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            {settingsError}
+          </p>
+        )}
       </section>
     </div>
   );

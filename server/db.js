@@ -91,6 +91,12 @@ const MIGRATIONS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id)`,
   `CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payments(paid_at)`,
+
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT ${NOW}
+  )`,
 ];
 
 /** Idempotent migrations, run on every server start. */
