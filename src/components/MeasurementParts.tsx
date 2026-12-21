@@ -7,6 +7,7 @@ import {
   type GarmentField,
   type GarmentPreset,
 } from '../lib/garments';
+import { useGarments } from '../lib/garments-context';
 import { useBn } from '../lib/prefs';
 import type { Measurements, Unit } from '../lib/types';
 
@@ -22,6 +23,8 @@ export function GarmentPicker({
   onOther: (category: GarmentCategory) => void;
 }) {
   const { showWomen } = useBn();
+  const { garments } = useGarments();
+  const list = garments.length ? garments : GARMENT_PRESETS;
   const category: GarmentCategory = selected.category;
   const custom = selected.id.startsWith('custom_');
   const categories = showWomen ? CATEGORIES : CATEGORIES.filter((c) => c === 'Men');
@@ -38,7 +41,7 @@ export function GarmentPicker({
                 onOther(cat);
                 return;
               }
-              const first = GARMENT_PRESETS.find((p) => p.category === cat);
+              const first = list.find((p) => p.category === cat);
               if (first) onChange(first);
             }}
             className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
@@ -52,7 +55,7 @@ export function GarmentPicker({
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {GARMENT_PRESETS.filter((p) => p.category === category).map((preset) => {
+        {list.filter((p) => p.category === category).map((preset) => {
           const active = !custom && selected.id === preset.id;
           return (
             <button

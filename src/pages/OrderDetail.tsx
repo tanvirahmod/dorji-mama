@@ -4,6 +4,8 @@ import { api } from '../lib/api';
 import { dueLabel, fmtDate, fmtDateTime, kg, taka } from '../lib/format';
 import { ORDER_STATUSES, PAYMENT_METHODS, findPreset, statusBadgeClass } from '../lib/garments';
 import { useBn } from '../lib/prefs';
+import { useGarments } from '../lib/garments-context';
+import { findGarmentByName } from '../lib/garments';
 import { Field, MeasurementsView } from '../components/MeasurementParts';
 import type { OrderFull, OrderStatus, PaymentMethod } from '../lib/types';
 
@@ -11,6 +13,7 @@ export default function OrderDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showBn } = useBn();
+  const { garments } = useGarments();
 
   const [order, setOrder] = useState<OrderFull | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,7 +124,7 @@ export default function OrderDetail() {
     );
   }
 
-  const preset = findPreset(order.garment_type);
+  const preset = findGarmentByName(garments, order.garment_type) ?? findPreset(order.garment_type);
   const dueInfo = dueLabel(order.delivery_date);
   const measurementEntries = Object.entries(order.measurement.measurements);
   const paid = Number(order.advance_paid);

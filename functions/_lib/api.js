@@ -112,6 +112,17 @@ const MIGRATIONS = [
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT ${NOW}
   )`,
+  `CREATE TABLE IF NOT EXISTS garments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category TEXT NOT NULL CHECK (category IN ('Men','Women')),
+    name TEXT NOT NULL,
+    bn TEXT,
+    preset_key TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT ${NOW},
+    updated_at TEXT NOT NULL DEFAULT ${NOW},
+    fields_json TEXT
+  )`,
 ];
 
 // One client per isolate (reused across requests). Works with libsql:// and https:// Turso URLs.
@@ -130,10 +141,49 @@ function getDb(env) {
   return dbCache;
 }
 
+const DEFAULT_GARMENTS = [
+  { key: 'panjabi_regular', category: 'Men', name: 'Panjabi (Regular)', bn: 'পাঞ্জাবি (রেগুলার)' },
+  { key: 'panjabi_slim', category: 'Men', name: 'Panjabi (Slim)', bn: 'পাঞ্জাবি (স্লিম)' },
+  { key: 'panjabi_short', category: 'Men', name: 'Panjabi (Short)', bn: 'পাঞ্জাবি (শর্ট)' },
+  { key: 'kabli_set', category: 'Men', name: 'Kabli Set', bn: 'কাবলি সেট' },
+  { key: 'fatua', category: 'Men', name: 'Fatua', bn: 'ফতুয়া' },
+  { key: 'shirt', category: 'Men', name: 'Shirt', bn: 'শার্ট' },
+  { key: 'trouser', category: 'Men', name: 'Trouser / Pant', bn: 'ট্রাউজার / প্যান্ট' },
+  { key: 'pajama_drawstring', category: 'Men', name: 'Pajama (Drawstring)', bn: 'পায়জামা (ডোরি)' },
+  { key: 'pajama_churidar', category: 'Men', name: 'Pajama (Churidar)', bn: 'পায়জামা (চুড়িদার)' },
+  { key: 'blazer_suit', category: 'Men', name: 'Blazer / Suit', bn: 'ব্লেজার / স্যুট' },
+  { key: 'salwar_kameez', category: 'Women', name: 'Salwar Kameez (3-Piece)', bn: 'সালোয়ার কামিজ (থ্রি-পিস)' },
+  { key: 'kurti', category: 'Women', name: 'Kurti / Tunic', bn: 'কুর্তি / টিউনিক' },
+  { key: 'blouse', category: 'Women', name: 'Blouse (for Sharee)', bn: 'ব্লাউজ (শাড়ি)' },
+  { key: 'petticoat', category: 'Women', name: 'Petticoat / Saya', bn: 'পেটিকোট / সায়া' },
+  { key: 'borka', category: 'Women', name: 'Borka / Abaya', bn: 'বোরকা / আবায়া' },
+  { key: 'gown', category: 'Women', name: 'Gown / Maxi', bn: 'গাউন / ম্যাক্সি' },
+];
+
+async function seedDefaultGarments(client) {
+  const row = await get(client, 'SELECT COUNT(*) AS n FROM garments');
+  if (row && Number(row.n) > 0) return;
+  const now = nowIso();
+  let order = 0;
+  for (const g of DEFAULT_GARMENTS) {
+    await run(
+      client,
+      `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [g.category, g.name, g.bn, g.key, order++, now, now]
+    );
+  }
+}
+
 async function migrate(client) {
   for (const stmt of MIGRATIONS) {
     await client.execute(stmt);
   }
+  try {
+    await run(client, 'ALTER TABLE garments ADD COLUMN fields_json TEXT');
+  } catch {
+    // column already exists
+  }
+  await seedDefaultGarments(client);
 }
 
 async function migrateWithRetry(client, attempts = 4) {
@@ -354,6 +404,40 @@ function cleanDate(value, field) {
   if (!s) return null;
   if (!isDateStr(s)) throw new HttpError(400, `${field} must be a date in YYYY-MM-DD format.`);
   return s;
+}
+
+function slugifyKey(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+}
+
+function cleanGarmentFields(input) {
+  if (input === undefined) return null;
+  if (input === null) return null;
+  if (!Array.isArray(input)) throw new HttpError(400, 'Fields must be a list.');
+  const out = [];
+  const seen = new Set();
+  for (const raw of input) {
+    if (!raw || typeof raw !== 'object') continue;
+    const en = str(raw.en);
+    if (!en) continue;
+    let key = str(raw.key);
+    if (!key) key = slugifyKey(en);
+    if (!key) key = `field_${out.length + 1}`;
+    let unique = key;
+    let i = 2;
+    while (seen.has(unique)) {
+      unique = `${key}_${i++}`;
+    }
+    seen.add(unique);
+    out.push({ key: unique, en, bn: str(raw.bn) || null });
+    if (out.length >= 60) break;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- response helpers
@@ -986,6 +1070,69 @@ route('PUT', '/api/settings', async ({ request, env }) => {
     );
   }
   return json(await readSettings(client));
+});
+
+// ----- garments
+
+route('GET', '/api/garments', async ({ request, env }) => {
+  const client = await getClient(env);
+  const sp = new URL(request.url).searchParams;
+  const category = str(sp.get('category'));
+  const rows = category
+    ? await all(client, 'SELECT * FROM garments WHERE category = ? ORDER BY sort_order ASC, id ASC', [category])
+    : await all(client, 'SELECT * FROM garments ORDER BY category ASC, sort_order ASC, id ASC');
+  return json(rows);
+});
+
+route('POST', '/api/garments', async ({ request, env }) => {
+  const client = await getClient(env);
+  const b = await readBody(request);
+  const category = ['Men', 'Women'].includes(b.category) ? b.category : null;
+  const name = str(b.name);
+  const bn = str(b.bn) || null;
+  if (!category) throw new HttpError(400, 'Category must be Men or Women.');
+  if (!name) throw new HttpError(400, 'Garment name is required.');
+  const fields = cleanGarmentFields(b.fields);
+  const fieldsJson = fields === null ? null : JSON.stringify(fields);
+  const now = nowIso();
+  const maxRow = await get(client, 'SELECT COALESCE(MAX(sort_order), 0) AS m FROM garments WHERE category = ?', [category]);
+  const sortOrder = Number(maxRow?.m ?? 0) + 1;
+  const result = await run(
+    client,
+    `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at, fields_json) VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`,
+    [category, name, bn, sortOrder, now, now, fieldsJson]
+  );
+  return json(await get(client, 'SELECT * FROM garments WHERE id = ?', [Number(result.lastInsertRowid)]), 201);
+});
+
+route('PUT', '/api/garments/:id', async ({ params, request, env }) => {
+  const client = await getClient(env);
+  const id = Number(params.id);
+  const existing = await get(client, 'SELECT * FROM garments WHERE id = ?', [id]);
+  if (!existing) throw new HttpError(404, 'Garment not found.');
+  const b = await readBody(request);
+  const category = b.category !== undefined && ['Men', 'Women'].includes(b.category) ? b.category : existing.category;
+  const name = b.name !== undefined ? str(b.name) : existing.name;
+  const bn = b.bn !== undefined ? str(b.bn) || null : existing.bn;
+  if (!name) throw new HttpError(400, 'Garment name is required.');
+  const fields = b.fields !== undefined ? cleanGarmentFields(b.fields) : null;
+  const finalFieldsJson = b.fields !== undefined ? (fields === null ? null : JSON.stringify(fields)) : existing.fields_json;
+  const now = nowIso();
+  await run(
+    client,
+    `UPDATE garments SET category = ?, name = ?, bn = ?, fields_json = ?, updated_at = ? WHERE id = ?`,
+    [category, name, bn, finalFieldsJson, now, id]
+  );
+  return json(await get(client, 'SELECT * FROM garments WHERE id = ?', [id]));
+});
+
+route('DELETE', '/api/garments/:id', async ({ params, env }) => {
+  const client = await getClient(env);
+  const id = Number(params.id);
+  const existing = await get(client, 'SELECT id FROM garments WHERE id = ?', [id]);
+  if (!existing) throw new HttpError(404, 'Garment not found.');
+  await run(client, 'DELETE FROM garments WHERE id = ?', [id]);
+  return json({ ok: true });
 });
 
 // ----- backup & seed

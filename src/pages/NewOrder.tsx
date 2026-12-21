@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api } from '../lib/api';
 import { datePlusDays, fmtDate, kg, taka } from '../lib/format';
@@ -7,12 +7,13 @@ import {
   GARMENT_PRESETS,
   PAYMENT_METHODS,
   convertMeasurements,
-  findPreset,
   isCustomPreset,
   makeCustomPreset,
   type GarmentPreset,
 } from '../lib/garments';
 import { useBn } from '../lib/prefs';
+import { useGarments } from '../lib/garments-context';
+import { findGarmentByName } from '../lib/garments';
 import {
   Field,
   GarmentPicker,
@@ -31,6 +32,7 @@ import type {
 
 export default function NewOrder() {
   const { showBn, showWeight } = useBn();
+  const { garments } = useGarments();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectId = searchParams.get('customer');
@@ -50,6 +52,13 @@ export default function NewOrder() {
 
   // Garment + measurements
   const [preset, setPreset] = useState<GarmentPreset>(GARMENT_PRESETS[0]);
+  const initializedPreset = useRef(false);
+  useEffect(() => {
+    if (!initializedPreset.current && garments.length > 0) {
+      setPreset(garments[0]);
+      initializedPreset.current = true;
+    }
+  }, [garments]);
   const [otherName, setOtherName] = useState('');
   const [unit, setUnit] = useState<Unit>('in');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -157,7 +166,7 @@ export default function NewOrder() {
 
   function reuseProfile(p: Profile) {
     if (!canReuse) return;
-    const target = findPreset(p.garment_type);
+    const target = findGarmentByName(garments, p.garment_type);
     const keys = target ? target.fields.map((f) => f.key) : Object.keys(p.measurements);
     const next: Record<string, string> = {};
     for (const key of keys) {
@@ -483,7 +492,7 @@ export default function NewOrder() {
                   <p className="label">Saved Measurement Profiles</p>
                   <div className="space-y-1.5">
                     {profiles.map((p) => {
-                      const target = findPreset(p.garment_type);
+                      const target = findGarmentByName(garments, p.garment_type);
                       const tooDifferent = target ? target.id !== preset.id : p.garment_type !== preset.name;
                       return (
                         <button

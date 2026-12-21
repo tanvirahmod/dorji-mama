@@ -271,6 +271,54 @@ for (const preset of GARMENT_PRESETS) {
   }
 }
 
+import type { GarmentItem } from './types';
+
+export function parseGarmentFields(item: GarmentItem): GarmentField[] {
+  if (item.fields_json) {
+    try {
+      const parsed = JSON.parse(item.fields_json);
+      if (Array.isArray(parsed)) {
+        const out: GarmentField[] = [];
+        for (const raw of parsed) {
+          if (!raw || typeof raw !== 'object') continue;
+          const en = String(raw.en ?? '').trim();
+          if (!en) continue;
+          out.push({
+            key: String(raw.key ?? '').trim() || en.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+            en,
+            bn: String(raw.bn ?? '').trim(),
+          });
+        }
+        if (out.length > 0) return out;
+      }
+    } catch {
+      // fall through to static/default
+    }
+  }
+  const staticPreset =
+    (item.preset_key ? GARMENT_PRESETS.find((p) => p.id === item.preset_key) : undefined) ??
+    GARMENT_PRESETS.find((p) => p.name === item.name);
+  return staticPreset?.fields ?? CUSTOM_GARMENT_FIELDS;
+}
+
+export function toPreset(item: GarmentItem): GarmentPreset {
+  const staticPreset =
+    (item.preset_key ? GARMENT_PRESETS.find((p) => p.id === item.preset_key) : undefined) ??
+    GARMENT_PRESETS.find((p) => p.name === item.name);
+  return {
+    id: `g_${item.id}`,
+    name: item.name,
+    bn: item.bn || staticPreset?.bn || '',
+    category: item.category,
+    fields: parseGarmentFields(item),
+  };
+}
+
+export function findGarmentByName(list: GarmentPreset[], name: string | null | undefined): GarmentPreset | undefined {
+  if (!name) return undefined;
+  return list.find((p) => p.name === name) ?? findPreset(name);
+}
+
 export function findPreset(nameOrBn: string | null | undefined): GarmentPreset | undefined {
   if (!nameOrBn) return undefined;
   return BY_NAME.get(nameOrBn.toLowerCase()) ?? BY_NAME.get(nameOrBn);

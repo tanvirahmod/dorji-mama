@@ -190,6 +190,40 @@ function cleanDate(value, field) {
   return s;
 }
 
+function slugifyKey(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+}
+
+function cleanGarmentFields(input) {
+  if (input === undefined) return null;
+  if (input === null) return null;
+  if (!Array.isArray(input)) throw new HttpError(400, 'Fields must be a list.');
+  const out = [];
+  const seen = new Set();
+  for (const raw of input) {
+    if (!raw || typeof raw !== 'object') continue;
+    const en = str(raw.en);
+    if (!en) continue;
+    let key = str(raw.key);
+    if (!key) key = slugifyKey(en);
+    if (!key) key = `field_${out.length + 1}`;
+    let unique = key;
+    let i = 2;
+    while (seen.has(unique)) {
+      unique = `${key}_${i++}`;
+    }
+    seen.add(unique);
+    out.push({ key: unique, en, bn: str(raw.bn) || null });
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- app
 
 const app = express();
@@ -852,6 +886,76 @@ app.put(
       );
     }
     res.json(await readSettings());
+  })
+);
+
+// ----- garments
+
+app.get(
+  '/api/garments',
+  ah(async (req, res) => {
+    const category = str(req.query.category);
+    const rows = category
+      ? await all('SELECT * FROM garments WHERE category = ? ORDER BY sort_order ASC, id ASC', [category])
+      : await all('SELECT * FROM garments ORDER BY category ASC, sort_order ASC, id ASC');
+    res.json(rows);
+  })
+);
+
+app.post(
+  '/api/garments',
+  ah(async (req, res) => {
+    const b = req.body || {};
+    const category = ['Men', 'Women'].includes(b.category) ? b.category : null;
+    const name = str(b.name);
+    const bn = str(b.bn) || null;
+    if (!category) throw new HttpError(400, 'Category must be Men or Women.');
+    if (!name) throw new HttpError(400, 'Garment name is required.');
+    const fields = cleanGarmentFields(b.fields);
+    const fieldsJson = fields === null ? null : JSON.stringify(fields);
+    const now = nowIso();
+    const maxRow = await get('SELECT COALESCE(MAX(sort_order), 0) AS m FROM garments WHERE category = ?', [category]);
+    const sortOrder = Number(maxRow?.m ?? 0) + 1;
+    const result = await run(
+      `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at, fields_json) VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`,
+      [category, name, bn, sortOrder, now, now, fieldsJson]
+    );
+    res.status(201).json(await get('SELECT * FROM garments WHERE id = ?', [Number(result.lastInsertRowid)]));
+  })
+);
+
+app.put(
+  '/api/garments/:id',
+  ah(async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await get('SELECT * FROM garments WHERE id = ?', [id]);
+    if (!existing) throw new HttpError(404, 'Garment not found.');
+    const b = req.body || {};
+    const category = b.category !== undefined && ['Men', 'Women'].includes(b.category) ? b.category : existing.category;
+    const name = b.name !== undefined ? str(b.name) : existing.name;
+    const bn = b.bn !== undefined ? str(b.bn) || null : existing.bn;
+    if (!name) throw new HttpError(400, 'Garment name is required.');
+    const fields = b.fields !== undefined ? cleanGarmentFields(b.fields) : null;
+    const fieldsJson = fields === null ? (b.fields !== undefined ? null : existing.fields_json) : JSON.stringify(fields);
+    // If fields not provided, keep existing
+    const finalFieldsJson = b.fields !== undefined ? fieldsJson : existing.fields_json;
+    const now = nowIso();
+    await run(
+      `UPDATE garments SET category = ?, name = ?, bn = ?, fields_json = ?, updated_at = ? WHERE id = ?`,
+      [category, name, bn, finalFieldsJson, now, id]
+    );
+    res.json(await get('SELECT * FROM garments WHERE id = ?', [id]));
+  })
+);
+
+app.delete(
+  '/api/garments/:id',
+  ah(async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await get('SELECT id FROM garments WHERE id = ?', [id]);
+    if (!existing) throw new HttpError(404, 'Garment not found.');
+    await run('DELETE FROM garments WHERE id = ?', [id]);
+    res.json({ ok: true });
   })
 );
 

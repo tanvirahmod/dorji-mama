@@ -12,6 +12,8 @@ import {
   type GarmentPreset,
 } from '../lib/garments';
 import { useBn } from '../lib/prefs';
+import { useGarments } from '../lib/garments-context';
+import { findGarmentByName } from '../lib/garments';
 import {
   Field,
   GarmentPicker,
@@ -138,9 +140,10 @@ function ProfileEditor({
   onCancel: () => void;
 }) {
   const { showBn, showWeight } = useBn();
+  const { garments } = useGarments();
   const initialPreset =
-    findPreset(initial?.garment_type) ??
-    (initial?.garment_type ? makeCustomPreset('Men', initial.garment_type) : GARMENT_PRESETS[0]);
+    findGarmentByName(garments, initial?.garment_type) ??
+    (initial?.garment_type ? makeCustomPreset('Men', initial.garment_type) : (garments[0] ?? GARMENT_PRESETS[0]));
   const [preset, setPreset] = useState<GarmentPreset>(initialPreset);
   const [otherName, setOtherName] = useState(
     initial?.garment_type && !findPreset(initial.garment_type) ? initial.garment_type : ''
@@ -286,6 +289,7 @@ export default function CustomerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showBn, showWeight } = useBn();
+  const { garments } = useGarments();
   const [data, setData] = useState<CustomerDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -479,7 +483,7 @@ export default function CustomerDetail() {
                   <h3 className="text-base font-bold text-stone-900">
                     {p.garment_type}
                     {(() => {
-                      const preset = findPreset(p.garment_type);
+                      const preset = findGarmentByName(garments, p.garment_type);
                       return preset && showBn ? <span className="bn ml-1.5">{preset.bn}</span> : null;
                     })()}
                   </h3>

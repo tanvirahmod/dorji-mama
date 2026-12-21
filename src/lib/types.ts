@@ -73,6 +73,18 @@ export interface CustomerDetail {
   orders: Order[];
 }
 
+export interface GarmentItem {
+  id: number;
+  category: 'Men' | 'Women';
+  name: string;
+  bn: string | null;
+  preset_key: string | null;
+  fields_json: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface DashboardData {
   date: string;
   todayDeliveries: Order[];

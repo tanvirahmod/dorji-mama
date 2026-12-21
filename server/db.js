@@ -97,13 +97,63 @@ const MIGRATIONS = [
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT ${NOW}
   )`,
+
+  `CREATE TABLE IF NOT EXISTS garments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category TEXT NOT NULL CHECK (category IN ('Men','Women')),
+    name TEXT NOT NULL,
+    bn TEXT,
+    preset_key TEXT,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT ${NOW},
+    updated_at TEXT NOT NULL DEFAULT ${NOW},
+    fields_json TEXT
+  )`,
 ];
+
+const DEFAULT_GARMENTS = [
+  { key: 'panjabi_regular', category: 'Men', name: 'Panjabi (Regular)', bn: 'পাঞ্জাবি (রেগুলার)' },
+  { key: 'panjabi_slim', category: 'Men', name: 'Panjabi (Slim)', bn: 'পাঞ্জাবি (স্লিম)' },
+  { key: 'panjabi_short', category: 'Men', name: 'Panjabi (Short)', bn: 'পাঞ্জাবি (শর্ট)' },
+  { key: 'kabli_set', category: 'Men', name: 'Kabli Set', bn: 'কাবলি সেট' },
+  { key: 'fatua', category: 'Men', name: 'Fatua', bn: 'ফতুয়া' },
+  { key: 'shirt', category: 'Men', name: 'Shirt', bn: 'শার্ট' },
+  { key: 'trouser', category: 'Men', name: 'Trouser / Pant', bn: 'ট্রাউজার / প্যান্ট' },
+  { key: 'pajama_drawstring', category: 'Men', name: 'Pajama (Drawstring)', bn: 'পায়জামা (ডোরি)' },
+  { key: 'pajama_churidar', category: 'Men', name: 'Pajama (Churidar)', bn: 'পায়জামা (চুড়িদার)' },
+  { key: 'blazer_suit', category: 'Men', name: 'Blazer / Suit', bn: 'ব্লেজার / স্যুট' },
+  { key: 'salwar_kameez', category: 'Women', name: 'Salwar Kameez (3-Piece)', bn: 'সালোয়ার কামিজ (থ্রি-পিস)' },
+  { key: 'kurti', category: 'Women', name: 'Kurti / Tunic', bn: 'কুর্তি / টিউনিক' },
+  { key: 'blouse', category: 'Women', name: 'Blouse (for Sharee)', bn: 'ব্লাউজ (শাড়ি)' },
+  { key: 'petticoat', category: 'Women', name: 'Petticoat / Saya', bn: 'পেটিকোট / সায়া' },
+  { key: 'borka', category: 'Women', name: 'Borka / Abaya', bn: 'বোরকা / আবায়া' },
+  { key: 'gown', category: 'Women', name: 'Gown / Maxi', bn: 'গাউন / ম্যাক্সি' },
+];
+
+async function seedDefaultGarments() {
+  const row = await get('SELECT COUNT(*) AS n FROM garments');
+  if (row && Number(row.n) > 0) return;
+  const now = new Date().toISOString();
+  let order = 0;
+  for (const g of DEFAULT_GARMENTS) {
+    await run(
+      `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [g.category, g.name, g.bn, g.key, order++, now, now]
+    );
+  }
+}
 
 /** Idempotent migrations, run on every server start. */
 export async function migrate() {
   for (const stmt of MIGRATIONS) {
     await db.execute(stmt);
   }
+  try {
+    await db.execute('ALTER TABLE garments ADD COLUMN fields_json TEXT');
+  } catch {
+    // column already exists
+  }
+  await seedDefaultGarments();
 }
 
 export async function migrateWithRetry(attempts = 4) {

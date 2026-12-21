@@ -1,4 +1,9 @@
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api';
 import { useBn } from '../lib/prefs';
+import { useGarments } from '../lib/garments-context';
+import { CUSTOM_GARMENT_FIELDS, parseGarmentFields } from '../lib/garments';
+import type { GarmentItem } from '../lib/types';
 
 function ToggleRow({
   title,
@@ -29,6 +34,378 @@ function ToggleRow({
         className="mt-1 h-5 w-5 shrink-0 accent-emerald-700"
       />
     </label>
+  );
+}
+
+function GarmentManager() {
+  const { showBn, showWomen } = useBn();
+  const { reload } = useGarments();
+  const [items, setItems] = useState<GarmentItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Add form
+  const [newCategory, setNewCategory] = useState<'Men' | 'Women'>('Men');
+  const [newName, setNewName] = useState('');
+  const [newBn, setNewBn] = useState('');
+
+  // Edit state
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editBn, setEditBn] = useState('');
+  const [editCategory, setEditCategory] = useState<'Men' | 'Women'>('Men');
+
+  // Measurement fields edit state
+  const [fieldsItemId, setFieldsItemId] = useState<number | null>(null);
+  const [fieldsDraft, setFieldsDraft] = useState<Array<{ key: string; en: string; bn: string }>>([]);
+  const [fieldsBusy, setFieldsBusy] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const rows = await api.get<GarmentItem[]>('/api/garments');
+      setItems(rows);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load garment items.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const refreshAll = async () => {
+    await load();
+    await reload();
+  };
+
+  const handleAdd = async () => {
+    if (!newName.trim()) {
+      setError('Write the garment name.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post('/api/garments', {
+        category: newCategory,
+        name: newName.trim(),
+        bn: newBn.trim() || null,
+        fields: CUSTOM_GARMENT_FIELDS.map((f) => ({ key: f.key, en: f.en, bn: f.bn })),
+      });
+      setNewName('');
+      setNewBn('');
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add the garment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startEdit = (item: GarmentItem) => {
+    setEditingId(item.id);
+    setEditName(item.name);
+    setEditBn(item.bn ?? '');
+    setEditCategory(item.category);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+  };
+
+  const startFields = (item: GarmentItem) => {
+    setFieldsItemId(item.id);
+    setFieldsDraft(parseGarmentFields(item).map((f) => ({ key: f.key, en: f.en, bn: f.bn })));
+  };
+
+  const cancelFields = () => {
+    setFieldsItemId(null);
+    setFieldsDraft([]);
+  };
+
+  const addField = () => {
+    setFieldsDraft((prev) => [...prev, { key: `field_${prev.length + 1}`, en: '', bn: '' }]);
+  };
+
+  const removeField = (index: number) => {
+    setFieldsDraft((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const saveFields = async (id: number) => {
+    setFieldsBusy(true);
+    setError(null);
+    try {
+      await api.put(`/api/garments/${id}`, { fields: fieldsDraft });
+      setFieldsItemId(null);
+      setFieldsDraft([]);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save measurement fields.');
+    } finally {
+      setFieldsBusy(false);
+    }
+  };
+
+  const saveEdit = async (id: number) => {
+    if (!editName.trim()) {
+      setError('Write the garment name.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.put(`/api/garments/${id}`, {
+        category: editCategory,
+        name: editName.trim(),
+        bn: editBn.trim() || null,
+      });
+      setEditingId(null);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rename the garment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async (item: GarmentItem) => {
+    if (!window.confirm(`Delete "${item.name}" from the garment list?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.del(`/api/garments/${item.id}`);
+      await refreshAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the garment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const categories: Array<'Men' | 'Women'> = showWomen ? ['Men', 'Women'] : ['Men'];
+
+  return (
+    <section className="card space-y-4 p-4 sm:p-5">
+      <div>
+        <h2 className="text-base font-bold text-stone-900">
+          Garment Items {showBn && <span className="bn ml-1">পোশাকের তালিকা</span>}
+        </h2>
+        <p className="mt-1 text-xs text-stone-500">
+          Add, rename or remove the garments shown on the New Order page. Changes apply right away.
+        </p>
+      </div>
+
+      {/* Add new */}
+      <div className="grid gap-2 sm:grid-cols-4">
+        <select
+          className="input"
+          value={newCategory}
+          onChange={(e) => setNewCategory(e.target.value as 'Men' | 'Women')}
+        >
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <input
+          className="input sm:col-span-1"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="Garment name (e.g. Sherwani)"
+        />
+        <input
+          className="input"
+          value={newBn}
+          onChange={(e) => setNewBn(e.target.value)}
+          placeholder="Bengali name (optional)"
+        />
+        <button type="button" onClick={handleAdd} disabled={busy} className="btn-primary">
+          {busy ? 'Adding…' : 'Add Item'}
+        </button>
+      </div>
+
+      {error && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <p className="text-sm text-stone-500">Loading garment items…</p>
+      ) : (
+        <div className="space-y-4">
+          {categories.map((cat) => {
+            const rows = items.filter((g) => g.category === cat);
+            return (
+              <div key={cat}>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-stone-500">
+                  {cat} {showBn && <span className="bn ml-1">{cat === 'Men' ? 'পুরুষ' : 'মহিলা'}</span>}
+                </p>
+                <ul className="space-y-2">
+                  {rows.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2"
+                    >
+                      {editingId === item.id ? (
+                        <>
+                          <select
+                            className="input w-24"
+                            value={editCategory}
+                            onChange={(e) => setEditCategory(e.target.value as 'Men' | 'Women')}
+                          >
+                            {categories.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            className="input flex-1"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            placeholder="Garment name"
+                          />
+                          <input
+                            className="input flex-1"
+                            value={editBn}
+                            onChange={(e) => setEditBn(e.target.value)}
+                            placeholder="Bengali name"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(item.id)}
+                            disabled={busy}
+                            className="btn-primary btn-sm"
+                          >
+                            Save
+                          </button>
+                          <button type="button" onClick={cancelEdit} className="btn-secondary btn-sm">
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <div className="w-full space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="flex-1 text-sm font-semibold text-stone-900">
+                              {item.name}
+                              {showBn && item.bn && (
+                                <span className="ml-1.5 text-xs font-normal text-stone-500">{item.bn}</span>
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => startEdit(item)}
+                              className="btn-secondary btn-sm"
+                            >
+                              Rename
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => (fieldsItemId === item.id ? cancelFields() : startFields(item))}
+                              className="btn-secondary btn-sm"
+                            >
+                              {fieldsItemId === item.id ? 'Close Fields' : 'Fields'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(item)}
+                              className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                              title="Delete this garment"
+                              aria-label="Delete this garment"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="h-4 w-4"
+                              >
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                <path d="M10 11v6M14 11v6" />
+                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                              </svg>
+                            </button>
+                          </div>
+                          {fieldsItemId === item.id && (
+                            <div className="space-y-2 rounded-xl bg-stone-50 p-3">
+                              <p className="text-xs font-semibold text-stone-600">Measurement fields</p>
+                              <ul className="space-y-2">
+                                {fieldsDraft.map((f, idx) => (
+                                  <li key={idx} className="flex flex-wrap items-center gap-2">
+                                    <input
+                                      className="input flex-1"
+                                      value={f.en}
+                                      onChange={(e) =>
+                                        setFieldsDraft((prev) =>
+                                          prev.map((x, i) => (i === idx ? { ...x, en: e.target.value } : x))
+                                        )
+                                      }
+                                      placeholder="Field name (e.g. Length)"
+                                    />
+                                    <input
+                                      className="input flex-1"
+                                      value={f.bn}
+                                      onChange={(e) =>
+                                        setFieldsDraft((prev) =>
+                                          prev.map((x, i) => (i === idx ? { ...x, bn: e.target.value } : x))
+                                        )
+                                      }
+                                      placeholder="Bengali name"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => removeField(idx)}
+                                      className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                                      aria-label="Remove field"
+                                    >
+                                      ✕
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                              <div className="flex flex-wrap gap-2">
+                                <button type="button" onClick={addField} className="btn-secondary btn-sm">
+                                  + Add Field
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => saveFields(item.id)}
+                                  disabled={fieldsBusy}
+                                  className="btn-primary btn-sm"
+                                >
+                                  {fieldsBusy ? 'Saving…' : 'Save Fields'}
+                                </button>
+                                <button type="button" onClick={cancelFields} className="btn-secondary btn-sm">
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                  {rows.length === 0 && (
+                    <li className="text-sm text-stone-400">No items in this category.</li>
+                  )}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -74,6 +451,8 @@ export default function Settings() {
           </p>
         )}
       </section>
+
+      <GarmentManager />
     </div>
   );
 }

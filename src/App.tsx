@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ApiError, api, onUnauthorized } from './lib/api';
 import { BnProvider } from './lib/prefs';
+import { GarmentsProvider } from './lib/garments-context';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -88,6 +89,7 @@ export default function App() {
 
   return (
     <BnProvider>
+      <GarmentsProvider>
       <BrowserRouter>
         <Routes>
           <Route
@@ -108,9 +110,10 @@ export default function App() {
             path="/orders/:id/slip"
             element={auth === 'in' ? <OrderSlip /> : <Navigate to="/login" replace />}
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />}           />
         </Routes>
       </BrowserRouter>
+      </GarmentsProvider>
     </BnProvider>
   );
 }
