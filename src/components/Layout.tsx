@@ -138,7 +138,7 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
         </div>
       )}
 
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex w-full items-stretch gap-0.5 border-t border-stone-200 bg-white px-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] sm:static sm:mx-auto sm:max-w-5xl sm:justify-start sm:gap-1 sm:border-0 sm:bg-transparent sm:px-4 sm:py-0 sm:pb-0 sm:shadow-none">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex w-full items-stretch gap-0.5 border-t border-stone-200 bg-white px-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] sm:static sm:mx-auto sm:max-w-5xl sm:justify-start sm:gap-1 sm:border-0 sm:bg-transparent sm:px-4 sm:pb-10 sm:pt-4 sm:shadow-none">
         {NAV.map((item) => (
           <NavLink
             key={item.to}
