@@ -136,10 +136,10 @@ export default function Customers() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+          <h1 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
             Customers {showBn && <span className="bn ml-1">কাস্টমার</span>}
           </h1>
-          <p className="text-sm text-stone-500">Search by name or phone number.</p>
+          <p className="text-xs text-stone-500 sm:text-sm">Search by name or phone number.</p>
         </div>
         {!showAdd && (
           <button type="button" onClick={() => setShowAdd(true)} className="btn-primary">
@@ -163,7 +163,7 @@ export default function Customers() {
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search name or phone…  (নাম বা ফোন দিয়ে খুঁজুন)"
+          placeholder="Search name or phone…"
           className="input py-3 pl-10 text-base"
           autoFocus={!showAdd}
         />
@@ -174,6 +174,8 @@ export default function Customers() {
           </svg>
         </span>
       </div>
+
+      {showBn && <p className="-mt-2 text-xs text-stone-500">নাম বা ফোন দিয়ে খুঁজুন</p>}
 
       {error && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
 

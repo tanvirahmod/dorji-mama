@@ -4,10 +4,57 @@ import { api, downloadBackup, onWaking } from '../lib/api';
 import { useBn } from '../lib/prefs';
 
 const NAV = [
-  { to: '/', label: 'Dashboard', bn: 'ড্যাশবোর্ড', end: true },
-  { to: '/customers', label: 'Customers', bn: 'কাস্টমার', end: false },
-  { to: '/orders/new', label: 'New Order', bn: 'নতুন অর্ডার', end: false },
-];
+  { to: '/', label: 'Dashboard', bn: 'ড্যাশবোর্ড', end: true, icon: 'home' },
+  { to: '/customers', label: 'Customers', bn: 'কাস্টমার', end: false, icon: 'users' },
+  { to: '/orders/new', label: 'New Order', bn: 'নতুন অর্ডার', end: false, icon: 'plus' },
+] as const;
+
+function NavIcon({ name }: { name: 'home' | 'users' | 'plus' | 'backup' }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    'aria-hidden': true,
+  };
+  if (name === 'home') {
+    return (
+      <svg {...common}>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+        <path d="M9.5 21v-6h5v6" />
+      </svg>
+    );
+  }
+  if (name === 'users') {
+    return (
+      <svg {...common}>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-3.3 3-6 6.5-6s6.5 2.7 6.5 6" />
+        <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+        <path d="M18 14.4c2 .8 3.5 2.8 3.5 5.6" />
+      </svg>
+    );
+  }
+  if (name === 'plus') {
+    return (
+      <svg {...common}>
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 20h16" />
+    </svg>
+  );
+}
 
 export default function Layout({ onLogout }: { onLogout: () => void }) {
   const navigate = useNavigate();
@@ -51,14 +98,14 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
       )}
 
       <header className={`no-print sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur ${waking ? 'mt-7' : ''}`}>
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
           <NavLink to="/" className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-lg font-bold text-white">
               A
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-base font-bold text-stone-900">AL MUSA TAILOR</span>
-              <span className="block truncate text-[11px] font-medium uppercase tracking-wider text-stone-500">
+              <span className="block truncate text-sm font-bold tracking-tight text-stone-900 sm:text-base">AL MUSA TAILOR</span>
+              <span className="block truncate text-[9px] font-medium uppercase tracking-normal text-stone-500 sm:text-[11px] sm:tracking-wider">
                 Owner: MD SALAM, MD ARSAD
               </span>
             </span>
@@ -91,30 +138,36 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
         </div>
       )}
 
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-1 border-t border-stone-200 bg-white px-2 py-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.04)] sm:static sm:mx-auto sm:max-w-5xl sm:justify-start sm:border-0 sm:bg-transparent sm:px-4 sm:py-0 sm:shadow-none">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex w-full items-stretch gap-0.5 border-t border-stone-200 bg-white px-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] sm:static sm:mx-auto sm:max-w-5xl sm:justify-start sm:gap-1 sm:border-0 sm:bg-transparent sm:px-4 sm:py-0 sm:pb-0 sm:shadow-none">
         {NAV.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `flex flex-1 flex-col items-center rounded-xl px-3 py-2 text-center text-xs font-semibold transition sm:flex-none sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-4 sm:py-1.5 sm:text-sm ${
-                isActive ? 'bg-emerald-700 text-white' : 'text-stone-600 hover:bg-stone-100'
+              `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center text-[11px] font-semibold leading-tight transition active:scale-[0.97] sm:flex-none sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-4 sm:py-1.5 sm:text-sm ${
+                isActive ? 'bg-emerald-700 text-white shadow-sm' : 'text-stone-600 hover:bg-stone-100'
               }`
             }
           >
-            <span>{item.label}</span>
-            {showBn && <span className="text-[10px] opacity-80 sm:text-xs">{item.bn}</span>}
+            <NavIcon name={item.icon} />
+            <span className="flex min-w-0 flex-col items-center leading-tight sm:flex-row sm:gap-1.5">
+              <span className="max-w-full truncate">{item.label}</span>
+              {showBn && <span className="max-w-full truncate text-[9px] font-medium opacity-80 sm:text-xs">{item.bn}</span>}
+            </span>
           </NavLink>
         ))}
         <button
           type="button"
           onClick={handleBackup}
           disabled={backupBusy}
-          className="flex flex-1 flex-col items-center rounded-xl px-3 py-2 text-center text-xs font-semibold text-stone-600 transition hover:bg-stone-100 disabled:opacity-50 sm:ml-auto sm:flex-none sm:flex-row sm:gap-1.5 sm:rounded-full sm:border sm:border-stone-300 sm:bg-white sm:px-4 sm:py-1.5 sm:text-sm"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center text-[11px] font-semibold leading-tight text-stone-600 transition hover:bg-stone-100 active:scale-[0.97] disabled:opacity-50 sm:ml-auto sm:flex-none sm:flex-row sm:gap-1.5 sm:rounded-full sm:border sm:border-stone-300 sm:bg-white sm:px-4 sm:py-1.5 sm:text-sm"
         >
-          <span>{backupBusy ? 'Preparing…' : 'Backup JSON'}</span>
-          {showBn && <span className="text-[10px] opacity-80 sm:text-xs">ব্যাকআপ</span>}
+          <NavIcon name="backup" />
+          <span className="flex min-w-0 flex-col items-center leading-tight sm:flex-row sm:gap-1.5">
+            <span className="max-w-full truncate">{backupBusy ? 'Preparing…' : 'Backup'}</span>
+            {showBn && <span className="max-w-full truncate text-[9px] font-medium opacity-80 sm:text-xs">ব্যাকআপ</span>}
+          </span>
         </button>
       </nav>
     </div>

@@ -274,10 +274,10 @@ export default function NewOrder() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+        <h1 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">
           New Order {showBn && <span className="bn ml-1.5">নতুন অর্ডার</span>}
         </h1>
-        <p className="text-sm text-stone-500">Pick a customer, check their weight, then take or reuse measurements.</p>
+        <p className="text-xs text-stone-500 sm:text-sm">Pick a customer, check their weight, then take or reuse measurements.</p>
       </div>
 
       {/* Step 1: customer */}

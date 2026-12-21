@@ -126,7 +126,7 @@ export default function OrderDetail() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">Order</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-stone-900">{order.order_code}</h1>
+            <h1 className="text-xl font-extrabold tracking-tight text-stone-900 sm:text-2xl">{order.order_code}</h1>
             <p className="mt-1 text-sm text-stone-600">
               {order.garment_type}
               {preset && showBn && <span className="bn ml-1.5">{preset.bn}</span>}

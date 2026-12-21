@@ -159,8 +159,8 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900">Dashboard</h1>
-          <p className="text-sm text-stone-500">
+          <h1 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">Dashboard</h1>
+          <p className="text-xs text-stone-500 sm:text-sm">
             {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
           </p>
         </div>
@@ -201,11 +201,11 @@ export default function Dashboard() {
       </div>
 
       <section>
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="text-base font-bold text-stone-900">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 text-sm font-bold text-stone-900 sm:text-base">
             Today's Deliveries {showBn && <span className="bn ml-1">আজকের ডেলিভারি</span>}
           </h2>
-          <span className="text-xs font-semibold text-stone-500">{data.todayDeliveries.length} order(s)</span>
+          <span className="shrink-0 text-xs font-semibold text-stone-500">{data.todayDeliveries.length} order(s)</span>
         </div>
         {data.todayDeliveries.length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-stone-500">
@@ -221,11 +221,11 @@ export default function Dashboard() {
       </section>
 
       <section>
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="text-base font-bold text-stone-900">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 text-sm font-bold text-stone-900 sm:text-base">
             Pending / In-Progress Orders {showBn && <span className="bn ml-1">চলমান অর্ডার</span>}
           </h2>
-          <span className="text-xs font-semibold text-stone-500">{data.activeOrders.length} order(s)</span>
+          <span className="shrink-0 text-xs font-semibold text-stone-500">{data.activeOrders.length} order(s)</span>
         </div>
         {data.activeOrders.length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-stone-500">No pending orders. All caught up!</div>
