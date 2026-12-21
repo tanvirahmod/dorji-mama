@@ -107,11 +107,24 @@ function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => 
   );
 }
 
+const PAGE_SIZE = 30;
+
+type CustomerPage = {
+  items: Customer[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
 export default function Customers() {
   const navigate = useNavigate();
   const { showBn } = useBn();
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
   const [list, setList] = useState<Customer[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
@@ -120,8 +133,14 @@ export default function Customers() {
     const timer = setTimeout(async () => {
       try {
         setError(null);
-        const rows = await api.get<Customer[]>(`/api/customers?q=${encodeURIComponent(q.trim())}`);
-        if (!cancelled) setList(rows);
+        const data = await api.get<CustomerPage>(
+          `/api/customers?q=${encodeURIComponent(q.trim())}&page=${page}&limit=${PAGE_SIZE}`
+        );
+        if (cancelled) return;
+        setList(data.items);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+        if (data.page !== page) setPage(data.page);
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load customers.');
       }
@@ -130,7 +149,13 @@ export default function Customers() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [q]);
+  }, [q, page]);
+
+  function goToPage(next: number) {
+    if (next < 1 || next > totalPages || next === page) return;
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   return (
     <div className="space-y-5">
@@ -162,7 +187,10 @@ export default function Customers() {
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search name or phone…"
           className="input py-3 pl-10 text-base"
           autoFocus={!showAdd}
@@ -220,6 +248,37 @@ export default function Customers() {
               </div>
             </Link>
           ))}
+          {list.length > 0 && (
+            <div className="flex flex-col items-center gap-2 pt-2 sm:flex-row sm:justify-between">
+              <p className="text-xs text-stone-500">
+                Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} customer
+                {total === 1 ? '' : 's'}
+              </p>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(page - 1)}
+                    disabled={page <= 1}
+                    className="btn-secondary btn-sm"
+                  >
+                    ← Prev
+                  </button>
+                  <span className="min-w-[84px] text-center text-xs font-semibold text-stone-600">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToPage(page + 1)}
+                    disabled={page >= totalPages}
+                    className="btn-secondary btn-sm"
+                  >
+                    Next →
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

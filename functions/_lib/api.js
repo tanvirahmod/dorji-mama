@@ -29,6 +29,10 @@ const num = (v, fallback = 0) => {
   return Number.isFinite(n) ? n : NaN;
 };
 const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
+const toInt = (v, fallback) => {
+  const n = parseInt(String(v ?? ''), 10);
+  return Number.isFinite(n) ? n : fallback;
+};
 const isDateStr = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isPhone = (v) => /^01[3-9]\d{8}$/.test(v);
 
@@ -485,8 +489,19 @@ route('GET', '/api/dashboard', async ({ request, env }) => {
 
 route('GET', '/api/customers', async ({ request, env }) => {
   const client = await getClient(env);
-  const q = str(new URL(request.url).searchParams.get('q'));
+  const params = new URL(request.url).searchParams;
+  const q = str(params.get('q'));
   const like = `%${q}%`;
+  const paginated = params.has('page') || params.has('limit');
+  const limit = Math.min(Math.max(toInt(params.get('limit'), 30), 1), 100);
+  const countRow = await get(
+    client,
+    `SELECT COUNT(*) AS n FROM customers c WHERE (? = '' OR c.name LIKE ? OR c.phone LIKE ?)`,
+    [q, like, like]
+  );
+  const total = Number(countRow?.n ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(Math.max(toInt(params.get('page'), 1), 1), totalPages);
   const rows = await all(
     client,
     `SELECT c.*,
@@ -496,10 +511,11 @@ route('GET', '/api/customers', async ({ request, env }) => {
      FROM customers c
      WHERE (? = '' OR c.name LIKE ? OR c.phone LIKE ?)
      ORDER BY c.id DESC
-     LIMIT 100`,
-    [q, like, like]
+     LIMIT ? OFFSET ?`,
+    [q, like, like, limit, (page - 1) * limit]
   );
-  return json(rows);
+  if (!paginated) return json(rows);
+  return json({ items: rows, total, page, limit, totalPages });
 });
 
 route('POST', '/api/customers', async ({ request, env }) => {
