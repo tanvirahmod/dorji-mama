@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { api, downloadBackup, onWaking } from '../lib/api';
 import { useBn } from '../lib/prefs';
+import Logo from './Logo';
 
 const NAV = [
   { to: '/', label: 'Dashboard', bn: 'ড্যাশবোর্ড', end: true, icon: 'home' },
@@ -100,9 +101,7 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
       <header className={`no-print sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur ${waking ? 'mt-7' : ''}`}>
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
           <NavLink to="/" className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-lg font-bold text-white">
-              A
-            </span>
+            <Logo size="sm" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-bold tracking-tight text-stone-900 sm:text-base">AL MUSA TAILOR</span>
               <span className="block truncate text-[9px] font-medium uppercase tracking-normal text-stone-500 sm:text-[11px] sm:tracking-wider">
