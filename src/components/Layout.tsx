@@ -75,6 +75,12 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
 
   useEffect(() => onWaking(setWaking), []);
 
+  useEffect(() => {
+    if (!backupMsg) return;
+    const timer = window.setTimeout(() => setBackupMsg(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [backupMsg]);
+
   async function handleBackup() {
     setBackupBusy(true);
     setBackupMsg(null);
