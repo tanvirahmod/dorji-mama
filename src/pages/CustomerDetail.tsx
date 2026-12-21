@@ -37,6 +37,7 @@ function EditCustomerForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const { showWeight } = useBn();
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.phone);
   const [gender, setGender] = useState(customer.gender);
@@ -56,7 +57,7 @@ function EditCustomerForm({
         phone,
         gender,
         address,
-        weight_kg: weight === '' ? null : Number(weight),
+        weight_kg: showWeight ? (weight === '' ? null : Number(weight)) : customer.weight_kg,
         notes,
       });
       onSaved();
@@ -89,14 +90,16 @@ function EditCustomerForm({
             <option value="Other">Other</option>
           </select>
         </Field>
-        <Field label="Weight (kg)">
-          <input
-            className="input"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
-            inputMode="decimal"
-          />
-        </Field>
+        {showWeight && (
+          <Field label="Weight (kg)">
+            <input
+              className="input"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+              inputMode="decimal"
+            />
+          </Field>
+        )}
         <div className="sm:col-span-2">
           <Field label="Address">
             <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -134,7 +137,7 @@ function ProfileEditor({
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const { showBn } = useBn();
+  const { showBn, showWeight } = useBn();
   const initialPreset =
     findPreset(initial?.garment_type) ??
     (initial?.garment_type ? makeCustomPreset('Men', initial.garment_type) : GARMENT_PRESETS[0]);
@@ -179,7 +182,11 @@ function ProfileEditor({
       unit,
       measurements: picked,
       style_notes: notes,
-      weight_at_measure_kg: weight === '' ? null : Number(weight),
+      weight_at_measure_kg: showWeight
+        ? weight === ''
+          ? null
+          : Number(weight)
+        : (initial?.weight_at_measure_kg ?? null),
     };
     try {
       if (initial) await api.put(`/api/profiles/${initial.id}`, payload);
@@ -228,17 +235,19 @@ function ProfileEditor({
           <span className="label">Measurement Unit</span>
           <UnitToggle unit={unit} onChange={changeUnit} />
         </div>
-        <div className="w-36">
-          <Field label="Weight (kg)">
-            <input
-              className="input"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
-              inputMode="decimal"
-              placeholder="e.g. 72"
-            />
-          </Field>
-        </div>
+        {showWeight && (
+          <div className="w-36">
+            <Field label="Weight (kg)">
+              <input
+                className="input"
+                value={weight}
+                onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+                inputMode="decimal"
+                placeholder="e.g. 72"
+              />
+            </Field>
+          </div>
+        )}
       </div>
 
       <div>
@@ -276,7 +285,7 @@ function ProfileEditor({
 export default function CustomerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { showBn } = useBn();
+  const { showBn, showWeight } = useBn();
   const [data, setData] = useState<CustomerDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -366,11 +375,13 @@ export default function CustomerDetail() {
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl bg-stone-50 px-3 py-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Last Weight</p>
-            <p className="text-lg font-bold text-stone-900">{kg(customer.weight_kg)}</p>
-          </div>
+        <div className={`mt-4 grid grid-cols-2 gap-3 ${showWeight ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+          {showWeight && (
+            <div className="rounded-xl bg-stone-50 px-3 py-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Last Weight</p>
+              <p className="text-lg font-bold text-stone-900">{kg(customer.weight_kg)}</p>
+            </div>
+          )}
           <div className="rounded-xl bg-stone-50 px-3 py-2">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Last Measured</p>
             <p className="text-sm font-bold text-stone-900">{fmtDate(customer.last_measured_at)}</p>
@@ -474,7 +485,11 @@ export default function CustomerDetail() {
                   </h3>
                   <p className="mt-0.5 text-xs text-stone-500">
                     Unit: <span className="font-semibold uppercase">{p.unit}</span>
-                    {' · '}Weight at measure: <span className="font-semibold">{kg(p.weight_at_measure_kg)}</span>
+                    {showWeight && (
+                      <>
+                        {' · '}Weight at measure: <span className="font-semibold">{kg(p.weight_at_measure_kg)}</span>
+                      </>
+                    )}
                     {' · '}Updated {fmtDate(p.updated_at)}
                   </p>
                 </div>

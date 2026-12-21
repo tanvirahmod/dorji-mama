@@ -1,32 +1,57 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-interface BnPrefs {
+interface Prefs {
   showBn: boolean;
   setShowBn: (value: boolean) => void;
+  showWomen: boolean;
+  setShowWomen: (value: boolean) => void;
+  showWeight: boolean;
+  setShowWeight: (value: boolean) => void;
 }
 
-const BnContext = createContext<BnPrefs>({ showBn: true, setShowBn: () => undefined });
-
-export function BnProvider({ children }: { children: ReactNode }) {
-  const [showBn, setShowBn] = useState<boolean>(() => {
+function useStoredBool(key: string, fallback: boolean): [boolean, (value: boolean) => void] {
+  const [value, setValue] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('db_show_bn') !== '0';
+      const raw = localStorage.getItem(key);
+      if (raw === null) return fallback;
+      return raw !== '0';
     } catch {
-      return true;
+      return fallback;
     }
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('db_show_bn', showBn ? '1' : '0');
+      localStorage.setItem(key, value ? '1' : '0');
     } catch {
       // ignore storage errors
     }
-  }, [showBn]);
+  }, [key, value]);
 
-  return <BnContext.Provider value={{ showBn, setShowBn }}>{children}</BnContext.Provider>;
+  return [value, setValue];
 }
 
-export function useBn(): BnPrefs {
-  return useContext(BnContext);
+const PrefsContext = createContext<Prefs>({
+  showBn: true,
+  setShowBn: () => undefined,
+  showWomen: true,
+  setShowWomen: () => undefined,
+  showWeight: true,
+  setShowWeight: () => undefined,
+});
+
+export function BnProvider({ children }: { children: ReactNode }) {
+  const [showBn, setShowBn] = useStoredBool('db_show_bn', true);
+  const [showWomen, setShowWomen] = useStoredBool('db_show_women', true);
+  const [showWeight, setShowWeight] = useStoredBool('db_show_weight', true);
+
+  return (
+    <PrefsContext.Provider value={{ showBn, setShowBn, showWomen, setShowWomen, showWeight, setShowWeight }}>
+      {children}
+    </PrefsContext.Provider>
+  );
+}
+
+export function useBn(): Prefs {
+  return useContext(PrefsContext);
 }

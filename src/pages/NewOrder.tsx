@@ -30,7 +30,7 @@ import type {
 } from '../lib/types';
 
 export default function NewOrder() {
-  const { showBn } = useBn();
+  const { showBn, showWeight } = useBn();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectId = searchParams.get('customer');
@@ -147,7 +147,7 @@ export default function NewOrder() {
           : 'changed';
 
   const profiles: Profile[] = customer?.profiles ?? [];
-  const canReuse = profiles.length > 0 && (weightState === 'unchanged' || weightState === 'none');
+  const canReuse = profiles.length > 0 && (!showWeight || weightState === 'unchanged' || weightState === 'none');
 
   function changeUnit(next: Unit) {
     if (next === unit) return;
@@ -222,7 +222,7 @@ export default function NewOrder() {
           name: name.trim(),
           phone: phone.trim(),
           gender,
-          weight_kg: curW,
+          weight_kg: showWeight ? curW : null,
         });
         customerId = created.id;
       } catch (err) {
@@ -410,48 +410,66 @@ export default function NewOrder() {
             {/* Weight check & reuse */}
             <section className="card p-4 sm:p-5">
               <h2 className="text-base font-bold text-stone-900">
-                2. Weight Check & Reuse {showBn && <span className="bn ml-1">ওজন যাচাই</span>}
-              </h2>
-              <p className="mt-1 text-sm text-stone-600">
-                {lastWeight !== null ? (
+                {showWeight ? (
                   <>
-                    Last saved weight: <span className="font-bold text-stone-900">{kg(lastWeight)}</span>
-                    {' · '}Last measured: <span className="font-semibold">{fmtDate(customer?.customer.last_measured_at)}</span>
+                    2. Weight Check & Reuse {showBn && <span className="bn ml-1">ওজন যাচাই</span>}
                   </>
                 ) : (
-                  'No saved weight for this customer yet.'
+                  <>
+                    2. Previous Measurements {showBn && <span className="bn ml-1">আগের মাপ</span>}
+                  </>
                 )}
-              </p>
+              </h2>
+              {showWeight ? (
+                <p className="mt-1 text-sm text-stone-600">
+                  {lastWeight !== null ? (
+                    <>
+                      Last saved weight: <span className="font-bold text-stone-900">{kg(lastWeight)}</span>
+                      {' · '}Last measured: <span className="font-semibold">{fmtDate(customer?.customer.last_measured_at)}</span>
+                    </>
+                  ) : (
+                    'No saved weight for this customer yet.'
+                  )}
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-stone-600">
+                  {profiles.length > 0
+                    ? 'Pick a saved measurement profile below to fill the form, or take fresh measurements.'
+                    : 'No saved measurements for this customer yet. Take fresh measurements below.'}
+                </p>
+              )}
 
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:items-end">
-                <Field label="Today's Weight (kg)" hint="আজকের ওজন">
-                  <input
-                    className="input"
-                    value={currentWeight}
-                    onChange={(e) => setCurrentWeight(e.target.value.replace(/[^0-9.]/g, ''))}
-                    inputMode="decimal"
-                    placeholder={lastWeight !== null ? `Last: ${lastWeight} kg` : 'e.g. 72'}
-                  />
-                </Field>
-              </div>
+              {showWeight && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:items-end">
+                  <Field label="Today's Weight (kg)" hint="আজকের ওজন">
+                    <input
+                      className="input"
+                      value={currentWeight}
+                      onChange={(e) => setCurrentWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+                      inputMode="decimal"
+                      placeholder={lastWeight !== null ? `Last: ${lastWeight} kg` : 'e.g. 72'}
+                    />
+                  </Field>
+                </div>
+              )}
 
-              {weightState === 'unchanged' && (
+              {showWeight && weightState === 'unchanged' && (
                 <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">
                   ✓ Weight unchanged ({kg(lastWeight)} → {kg(curW)}). You can reuse a saved measurement profile below.
                 </p>
               )}
-              {weightState === 'changed' && (
+              {showWeight && weightState === 'changed' && (
                 <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
                   ⚠ Weight changed by {Math.abs((curW ?? 0) - (lastWeight ?? 0)).toFixed(1)} kg ({kg(lastWeight)} →{' '}
                   {kg(curW)}). This is more than ±1.5 kg — please measure the customer again.
                 </p>
               )}
-              {weightState === 'empty' && (
+              {showWeight && weightState === 'empty' && (
                 <p className="mt-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-600">
                   Enter today's weight to check if past measurements can be reused.
                 </p>
               )}
-              {weightState === 'none' && (
+              {showWeight && weightState === 'none' && (
                 <p className="mt-3 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-stone-600">
                   No previous weight to compare.
                   {profiles.length > 0
@@ -489,7 +507,7 @@ export default function NewOrder() {
                               )}
                             </span>
                             <span className="block text-xs text-stone-500">
-                              {p.weight_at_measure_kg != null ? `${kg(p.weight_at_measure_kg)} · ` : ''}
+                              {showWeight && p.weight_at_measure_kg != null ? `${kg(p.weight_at_measure_kg)} · ` : ''}
                               Updated {fmtDate(p.updated_at)}
                             </span>
                           </span>

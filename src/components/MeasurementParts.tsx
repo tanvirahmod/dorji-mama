@@ -7,6 +7,7 @@ import {
   type GarmentField,
   type GarmentPreset,
 } from '../lib/garments';
+import { useBn } from '../lib/prefs';
 import type { Measurements, Unit } from '../lib/types';
 
 const CATEGORIES: GarmentCategory[] = ['Men', 'Women'];
@@ -20,13 +21,15 @@ export function GarmentPicker({
   onChange: (preset: GarmentPreset) => void;
   onOther: (category: GarmentCategory) => void;
 }) {
+  const { showWomen } = useBn();
   const category: GarmentCategory = selected.category;
   const custom = selected.id.startsWith('custom_');
+  const categories = showWomen ? CATEGORIES : CATEGORIES.filter((c) => c === 'Men');
 
   return (
     <div>
       <div className="mb-3 inline-flex rounded-xl bg-stone-200/70 p-1">
-        {CATEGORIES.map((cat) => (
+        {categories.map((cat) => (
           <button
             key={cat}
             type="button"

@@ -6,6 +6,7 @@ import { useBn } from '../lib/prefs';
 import type { Customer } from '../lib/types';
 
 function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => void; onCancel: () => void }) {
+  const { showWeight } = useBn();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('Male');
@@ -25,7 +26,7 @@ function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => 
         phone,
         gender,
         address,
-        weight_kg: weight === '' ? null : Number(weight),
+        weight_kg: showWeight && weight !== '' ? Number(weight) : null,
         notes,
       });
       onCreated(created);
@@ -71,16 +72,18 @@ function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => 
             <option value="Other">Other</option>
           </select>
         </label>
-        <label className="block">
-          <span className="label">Weight (kg)</span>
-          <input
-            className="input"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
-            placeholder="e.g. 72"
-            inputMode="decimal"
-          />
-        </label>
+        {showWeight && (
+          <label className="block">
+            <span className="label">Weight (kg)</span>
+            <input
+              className="input"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+              placeholder="e.g. 72"
+              inputMode="decimal"
+            />
+          </label>
+        )}
         <label className="block sm:col-span-2">
           <span className="label">Address</span>
           <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House, Road, Area, City" />
@@ -119,7 +122,7 @@ type CustomerPage = {
 
 export default function Customers() {
   const navigate = useNavigate();
-  const { showBn } = useBn();
+  const { showBn, showWeight } = useBn();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [list, setList] = useState<Customer[] | null>(null);
@@ -241,7 +244,7 @@ export default function Customers() {
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-bold text-stone-800">{kg(c.weight_kg)}</p>
+                {showWeight && <p className="text-sm font-bold text-stone-800">{kg(c.weight_kg)}</p>}
                 <p className="text-[11px] text-stone-500">
                   {c.last_measured_at ? `Measured ${fmtDate(c.last_measured_at)}` : 'Not measured yet'}
                 </p>

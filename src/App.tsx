@@ -11,6 +11,7 @@ import Logo from './components/Logo';
 import NewOrder from './pages/NewOrder';
 import OrderDetail from './pages/OrderDetail';
 import OrderSlip from './pages/OrderSlip';
+import Settings from './pages/Settings';
 
 type AuthState = 'loading' | 'in' | 'out' | 'offline';
 
@@ -101,6 +102,7 @@ export default function App() {
             <Route path="/customers/:id" element={<CustomerDetail />} />
             <Route path="/orders/new" element={<NewOrder />} />
             <Route path="/orders/:id" element={<OrderDetail />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
           <Route
             path="/orders/:id/slip"
