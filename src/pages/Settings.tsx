@@ -342,35 +342,42 @@ function GarmentManager() {
                               <p className="text-xs font-semibold text-stone-600">Measurement fields</p>
                               <ul className="space-y-2">
                                 {fieldsDraft.map((f, idx) => (
-                                  <li key={idx} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                    <input
-                                      className="input w-full min-w-0 sm:flex-1"
-                                      value={f.en}
-                                      onChange={(e) =>
-                                        setFieldsDraft((prev) =>
-                                          prev.map((x, i) => (i === idx ? { ...x, en: e.target.value } : x))
-                                        )
-                                      }
-                                      placeholder="Field name (e.g. Length)"
-                                    />
-                                    <input
-                                      className="input w-full min-w-0 sm:flex-1"
-                                      value={f.bn}
-                                      onChange={(e) =>
-                                        setFieldsDraft((prev) =>
-                                          prev.map((x, i) => (i === idx ? { ...x, bn: e.target.value } : x))
-                                        )
-                                      }
-                                      placeholder="Bengali name"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => removeField(idx)}
-                                      className="self-end rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 sm:self-auto"
-                                      aria-label="Remove field"
-                                    >
-                                      ✕
-                                    </button>
+                                  <li key={idx} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-semibold text-stone-600">
+                                        Measurement field {idx + 1}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeField(idx)}
+                                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                                        aria-label="Remove field"
+                                      >
+                                        Remove
+                                      </button>
+                                    </div>
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                      <input
+                                        className="input w-full min-w-0 sm:flex-1"
+                                        value={f.en}
+                                        onChange={(e) =>
+                                          setFieldsDraft((prev) =>
+                                            prev.map((x, i) => (i === idx ? { ...x, en: e.target.value } : x))
+                                          )
+                                        }
+                                        placeholder="Field name (e.g. Length)"
+                                      />
+                                      <input
+                                        className="input w-full min-w-0 sm:flex-1"
+                                        value={f.bn}
+                                        onChange={(e) =>
+                                          setFieldsDraft((prev) =>
+                                            prev.map((x, i) => (i === idx ? { ...x, bn: e.target.value } : x))
+                                          )
+                                        }
+                                        placeholder="Bengali name"
+                                      />
+                                    </div>
                                   </li>
                                 ))}
                               </ul>
