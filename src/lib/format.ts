@@ -30,7 +30,10 @@ export function fmtDate(value: string | null | undefined): string {
   if (!value) return '—';
   const d = parseDate(value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 export function fmtDateTime(value: string | null | undefined): string {
@@ -38,7 +41,7 @@ export function fmtDateTime(value: string | null | undefined): string {
   const d = parseDate(value);
   if (Number.isNaN(d.getTime())) return value;
   return (
-    d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
+    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` +
     ', ' +
     d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   );

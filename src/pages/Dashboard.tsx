@@ -219,7 +219,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">Dashboard</h1>
           <p className="text-xs text-stone-500 sm:text-sm">
-            {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
+            {new Date().toLocaleDateString('en-GB', { weekday: 'long' })}, {fmtDate(todayLocal())}
           </p>
         </div>
         <Link to="/orders/new" className="btn-primary">
