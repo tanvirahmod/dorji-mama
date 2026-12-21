@@ -798,6 +798,25 @@ app.post(
   })
 );
 
+// ----- payments delete
+
+app.delete(
+  '/api/payments/:id',
+  ah(async (req, res) => {
+    const paymentId = Number(req.params.id);
+    const payment = await get('SELECT * FROM payments WHERE id = ?', [paymentId]);
+    if (!payment) throw new HttpError(404, 'Payment not found.');
+    const order = await get('SELECT * FROM orders WHERE id = ?', [payment.order_id]);
+    if (!order) throw new HttpError(404, 'Order not found.');
+    await run('DELETE FROM payments WHERE id = ?', [paymentId]);
+    const sumRow = await get('SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE order_id = ?', [order.id]);
+    const paid = round2(Number(sumRow?.total || 0));
+    const due = round2(Math.max(0, Number(order.total_amount) - Number(order.discount) - paid));
+    await run('UPDATE orders SET advance_paid = ?, due_amount = ? WHERE id = ?', [paid, due, order.id]);
+    res.json(await getOrderFull(order.id));
+  })
+);
+
 // ----- settings
 
 const SETTING_KEYS = ['show_women', 'show_weight'];

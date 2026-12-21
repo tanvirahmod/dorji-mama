@@ -936,6 +936,23 @@ route('POST', '/api/orders/:id/payments', async ({ params, request, env }) => {
   return json(await getOrderFull(client, id), 201);
 });
 
+// ----- payments delete
+
+route('DELETE', '/api/payments/:id', async ({ params, env }) => {
+  const client = await getClient(env);
+  const paymentId = Number(params.id);
+  const payment = await get(client, 'SELECT * FROM payments WHERE id = ?', [paymentId]);
+  if (!payment) throw new HttpError(404, 'Payment not found.');
+  const order = await get(client, 'SELECT * FROM orders WHERE id = ?', [payment.order_id]);
+  if (!order) throw new HttpError(404, 'Order not found.');
+  await run(client, 'DELETE FROM payments WHERE id = ?', [paymentId]);
+  const sumRow = await get(client, 'SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE order_id = ?', [order.id]);
+  const paid = round2(Number(sumRow?.total || 0));
+  const due = round2(Math.max(0, Number(order.total_amount) - Number(order.discount) - paid));
+  await run(client, 'UPDATE orders SET advance_paid = ?, due_amount = ? WHERE id = ?', [paid, due, order.id]);
+  return json(await getOrderFull(client, order.id));
+});
+
 // ----- settings
 
 const SETTING_KEYS = ['show_women', 'show_weight'];
