@@ -297,15 +297,18 @@ app.get('/api/me', (_req, res) => {
 app.get(
   '/api/dashboard',
   ah(async (req, res) => {
-    const date = isDateStr(str(req.query.date)) ? str(req.query.date) : nowIso().slice(0, 10);
+    const dateParam = str(req.query.date);
+    let from = isDateStr(str(req.query.from)) ? str(req.query.from) : (isDateStr(dateParam) ? dateParam : nowIso().slice(0, 10));
+    let to = isDateStr(str(req.query.to)) ? str(req.query.to) : from;
+    if (from > to) { const tmp = from; from = to; to = tmp; }
 
     const todayDeliveries = (
       await all(
         `SELECT o.*, c.name AS customer_name, c.phone AS customer_phone
          FROM orders o JOIN customers c ON c.id = o.customer_id
-         WHERE o.delivery_date = ?
+         WHERE o.delivery_date >= ? AND o.delivery_date <= ?
          ORDER BY CASE WHEN o.status = 'Delivered' THEN 1 ELSE 0 END, o.id ASC`,
-        [date]
+        [from, to]
       )
     ).map(serializeOrder);
 
@@ -321,12 +324,12 @@ app.get(
 
     const due = await get('SELECT COALESCE(SUM(due_amount), 0) AS total FROM orders');
     const collected = await get(
-      'SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE substr(paid_at, 1, 10) = ?',
-      [date]
+      'SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE substr(paid_at, 1, 10) >= ? AND substr(paid_at, 1, 10) <= ?',
+      [from, to]
     );
     const overdue = await get(
       `SELECT COUNT(*) AS n FROM orders WHERE status != 'Delivered' AND delivery_date IS NOT NULL AND delivery_date < ?`,
-      [date]
+      [to]
     );
     const customers = await get('SELECT COUNT(*) AS n FROM customers');
     const orders = await get('SELECT COUNT(*) AS n FROM orders');
@@ -337,7 +340,9 @@ app.get(
     for (const row of statusRows) byStatus[row.status] = Number(row.n);
 
     res.json({
-      date,
+      date: from,
+      from,
+      to,
       todayDeliveries,
       activeOrders,
       stats: {

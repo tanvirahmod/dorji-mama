@@ -514,16 +514,19 @@ route('GET', '/api/me', async () => json({ ok: true }));
 route('GET', '/api/dashboard', async ({ request, env }) => {
   const client = await getClient(env);
   const url = new URL(request.url);
-  const date = isDateStr(str(url.searchParams.get('date'))) ? str(url.searchParams.get('date')) : nowIso().slice(0, 10);
+  const dateParam = str(url.searchParams.get('date'));
+  let from = isDateStr(str(url.searchParams.get('from'))) ? str(url.searchParams.get('from')) : (isDateStr(dateParam) ? dateParam : nowIso().slice(0, 10));
+  let to = isDateStr(str(url.searchParams.get('to'))) ? str(url.searchParams.get('to')) : from;
+  if (from > to) { const tmp = from; from = to; to = tmp; }
 
   const todayDeliveries = (
     await all(
       client,
       `SELECT o.*, c.name AS customer_name, c.phone AS customer_phone
        FROM orders o JOIN customers c ON c.id = o.customer_id
-       WHERE o.delivery_date = ?
+       WHERE o.delivery_date >= ? AND o.delivery_date <= ?
        ORDER BY CASE WHEN o.status = 'Delivered' THEN 1 ELSE 0 END, o.id ASC`,
-      [date]
+      [from, to]
     )
   ).map(serializeOrder);
 
@@ -541,13 +544,13 @@ route('GET', '/api/dashboard', async ({ request, env }) => {
   const due = await get(client, 'SELECT COALESCE(SUM(due_amount), 0) AS total FROM orders');
   const collected = await get(
     client,
-    'SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE substr(paid_at, 1, 10) = ?',
-    [date]
+    'SELECT COALESCE(SUM(amount), 0) AS total FROM payments WHERE substr(paid_at, 1, 10) >= ? AND substr(paid_at, 1, 10) <= ?',
+    [from, to]
   );
   const overdue = await get(
     client,
     `SELECT COUNT(*) AS n FROM orders WHERE status != 'Delivered' AND delivery_date IS NOT NULL AND delivery_date < ?`,
-    [date]
+    [to]
   );
   const customers = await get(client, 'SELECT COUNT(*) AS n FROM customers');
   const orders = await get(client, 'SELECT COUNT(*) AS n FROM orders');
@@ -558,7 +561,9 @@ route('GET', '/api/dashboard', async ({ request, env }) => {
   for (const row of statusRows) byStatus[row.status] = Number(row.n);
 
   return json({
-    date,
+    date: from,
+    from,
+    to,
     todayDeliveries,
     activeOrders,
     stats: {

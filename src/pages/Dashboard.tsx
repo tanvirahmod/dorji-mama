@@ -88,6 +88,49 @@ function OrderRow({ order, showDue = true }: { order: Order; showDue?: boolean }
 
 export { OrderRow };
 
+function localDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function rangeForPreset(preset: string): { from: string; to: string } | null {
+  const t = new Date();
+  t.setHours(0, 0, 0, 0);
+  const fmt = localDateStr;
+  if (preset === 'today') {
+    const s = fmt(t);
+    return { from: s, to: s };
+  }
+  if (preset === 'yesterday') {
+    const d = new Date(t);
+    d.setDate(d.getDate() - 1);
+    const s = fmt(d);
+    return { from: s, to: s };
+  }
+  if (preset === 'last7') {
+    const d = new Date(t);
+    d.setDate(d.getDate() - 6);
+    return { from: fmt(d), to: fmt(t) };
+  }
+  if (preset === 'last15') {
+    const d = new Date(t);
+    d.setDate(d.getDate() - 14);
+    return { from: fmt(d), to: fmt(t) };
+  }
+  if (preset === 'thisMonth') {
+    const d = new Date(t.getFullYear(), t.getMonth(), 1);
+    return { from: fmt(d), to: fmt(t) };
+  }
+  if (preset === 'lastMonth') {
+    const first = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+    const last = new Date(t.getFullYear(), t.getMonth(), 0);
+    return { from: fmt(first), to: fmt(last) };
+  }
+  return null;
+}
+
 export default function Dashboard() {
   const { showBn } = useBn();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -95,20 +138,35 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
   const [seedMsg, setSeedMsg] = useState<string | null>(null);
+  const [preset, setPreset] = useState('today');
+  const [fromDate, setFromDate] = useState(todayLocal());
+  const [toDate, setToDate] = useState(todayLocal());
+
+  useEffect(() => {
+    if (preset === 'custom') return;
+    const r = rangeForPreset(preset);
+    if (r) {
+      setFromDate(r.from);
+      setToDate(r.to);
+    }
+  }, [preset]);
 
   const load = useCallback(async () => {
     try {
       setError(null);
-      const d = await api.get<DashboardData>(`/api/dashboard?date=${todayLocal()}`);
+      const d = await api.get<DashboardData>(
+        `/api/dashboard?from=${fromDate}&to=${toDate}`
+      );
       setData(d);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the dashboard.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fromDate, toDate]);
 
   useEffect(() => {
+    setLoading(true);
     load();
   }, [load]);
 
@@ -169,9 +227,58 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      <div className="card p-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[160px] flex-1">
+            <label className="label" htmlFor="report-range">Report period</label>
+            <select
+              id="report-range"
+              className="input"
+              value={preset}
+              onChange={(e) => setPreset(e.target.value)}
+            >
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="last7">Last 7 Days</option>
+              <option value="last15">Last 15 Days</option>
+              <option value="thisMonth">This Month</option>
+              <option value="lastMonth">Last Month</option>
+              <option value="custom">Date range</option>
+            </select>
+          </div>
+          {preset === 'custom' && (
+            <>
+              <div className="min-w-[140px] flex-1">
+                <label className="label" htmlFor="from-date">From</label>
+                <input
+                  id="from-date"
+                  type="date"
+                  className="input"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                />
+              </div>
+              <div className="min-w-[140px] flex-1">
+                <label className="label" htmlFor="to-date">To</label>
+                <input
+                  id="to-date"
+                  type="date"
+                  className="input"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                />
+              </div>
+            </>
+          )}
+          <div className="text-xs text-stone-500">
+            {fromDate} to {toDate}
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Today's Deliveries"
+          label={preset === 'today' ? "Today's Deliveries" : 'Deliveries in Period'}
           bn="আজকের ডেলিভারি"
           value={String(stats.todayDeliveryCount)}
           hint="Due today, not delivered"
@@ -192,10 +299,10 @@ export default function Dashboard() {
           tone="rose"
         />
         <StatCard
-          label="Today's Collected"
+          label={preset === 'today' ? "Today's Collected" : 'Collected in Period'}
           bn="আজকের আদায়"
           value={taka(stats.todayCollected)}
-          hint="Payments received today"
+          hint="Payments received in period"
           tone="emerald"
         />
       </div>
@@ -203,7 +310,7 @@ export default function Dashboard() {
       <section>
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <h2 className="min-w-0 text-sm font-bold text-stone-900 sm:text-base">
-            Today's Deliveries {showBn && <span className="bn ml-1">আজকের ডেলিভারি</span>}
+            {preset === 'today' ? "Today's Deliveries" : 'Deliveries in Period'} {showBn && <span className="bn ml-1">ডেলিভারি</span>}
           </h2>
           <span className="shrink-0 text-xs font-semibold text-stone-500">{data.todayDeliveries.length} order(s)</span>
         </div>

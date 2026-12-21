@@ -87,6 +87,8 @@ export interface GarmentItem {
 
 export interface DashboardData {
   date: string;
+  from?: string;
+  to?: string;
   todayDeliveries: Order[];
   activeOrders: Order[];
   stats: {
