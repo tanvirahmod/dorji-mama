@@ -1,0 +1,225 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
+import { fmtDate, kg } from '../lib/format';
+import { useBn } from '../lib/prefs';
+import type { Customer } from '../lib/types';
+
+function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => void; onCancel: () => void }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [gender, setGender] = useState('Male');
+  const [address, setAddress] = useState('');
+  const [weight, setWeight] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const created = await api.post<Customer>('/api/customers', {
+        name,
+        phone,
+        gender,
+        address,
+        weight_kg: weight === '' ? null : Number(weight),
+        notes,
+      });
+      onCreated(created);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the customer.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="card space-y-4 p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold text-stone-900">
+          New Customer <span className="bn ml-1">নতুন কাস্টমার</span>
+        </h2>
+        <button type="button" onClick={onCancel} className="text-sm font-medium text-stone-500 hover:text-stone-800">
+          Cancel
+        </button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="label">Name *</span>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rahim Uddin" required />
+        </label>
+        <label className="block">
+          <span className="label">Phone (01XXXXXXXXX) *</span>
+          <input
+            className="input"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+            placeholder="01712345678"
+            inputMode="numeric"
+            required
+          />
+        </label>
+        <label className="block">
+          <span className="label">Gender</span>
+          <select className="input" value={gender} onChange={(e) => setGender(e.target.value)}>
+            <option value="Male">Male (পুরুষ)</option>
+            <option value="Female">Female (মহিলা)</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label className="block">
+          <span className="label">Weight (kg)</span>
+          <input
+            className="input"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value.replace(/[^0-9.]/g, ''))}
+            placeholder="e.g. 72"
+            inputMode="decimal"
+          />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="label">Address</span>
+          <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House, Road, Area, City" />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="label">Notes</span>
+          <textarea className="input resize-y" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Fit preference, references, etc." />
+        </label>
+      </div>
+
+      {error && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>
+      )}
+
+      <div className="flex gap-2">
+        <button type="submit" disabled={saving} className="btn-primary flex-1 sm:flex-none">
+          {saving ? 'Saving…' : 'Save Customer'}
+        </button>
+        <button type="button" onClick={onCancel} className="btn-secondary">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function Customers() {
+  const navigate = useNavigate();
+  const { showBn } = useBn();
+  const [q, setQ] = useState('');
+  const [list, setList] = useState<Customer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        setError(null);
+        const rows = await api.get<Customer[]>(`/api/customers?q=${encodeURIComponent(q.trim())}`);
+        if (!cancelled) setList(rows);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load customers.');
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [q]);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+            Customers {showBn && <span className="bn ml-1">কাস্টমার</span>}
+          </h1>
+          <p className="text-sm text-stone-500">Search by name or phone number.</p>
+        </div>
+        {!showAdd && (
+          <button type="button" onClick={() => setShowAdd(true)} className="btn-primary">
+            + Add Customer
+          </button>
+        )}
+      </div>
+
+      {showAdd && (
+        <AddCustomerForm
+          onCancel={() => setShowAdd(false)}
+          onCreated={(c) => {
+            setShowAdd(false);
+            navigate(`/customers/${c.id}`);
+          }}
+        />
+      )}
+
+      <div className="relative">
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search name or phone…  (নাম বা ফোন দিয়ে খুঁজুন)"
+          className="input py-3 pl-10 text-base"
+          autoFocus={!showAdd}
+        />
+        <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-stone-400">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </span>
+      </div>
+
+      {error && <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
+
+      {list === null ? (
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card h-20 animate-pulse bg-stone-50" />
+          ))}
+        </div>
+      ) : list.length === 0 ? (
+        <div className="card px-4 py-10 text-center">
+          <p className="text-sm font-semibold text-stone-700">{q.trim() ? 'No customer matches your search.' : 'No customers yet.'}</p>
+          <p className="mt-1 text-xs text-stone-500">
+            {q.trim() ? 'Try a different name or phone number.' : 'Use the "+ Add Customer" button to save your first customer.'}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {list.map((c) => (
+            <Link
+              key={c.id}
+              to={`/customers/${c.id}`}
+              className="card flex items-center justify-between gap-3 px-4 py-3 transition hover:border-emerald-300 hover:bg-emerald-50/40"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
+                  {c.name.trim().charAt(0).toUpperCase() || '?'}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-stone-900">{c.name}</p>
+                  <p className="truncate text-xs text-stone-500">
+                    {c.phone} · {c.gender}
+                    {c.last_garment_type ? ` · ${c.last_garment_type}` : ''}
+                  </p>
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-bold text-stone-800">{kg(c.weight_kg)}</p>
+                <p className="text-[11px] text-stone-500">
+                  {c.last_measured_at ? `Measured ${fmtDate(c.last_measured_at)}` : 'Not measured yet'}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
