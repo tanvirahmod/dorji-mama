@@ -926,7 +926,8 @@ route('GET', '/api/backup', async ({ env }) => {
     all(client, 'SELECT * FROM payments ORDER BY id'),
   ]);
   const payload = {
-    shop: 'Dorji Mama',
+    shop: 'AL MUSA TAILOR',
+    owner: 'MD SALAM, MD ARSAD',
     exported_at: nowIso(),
     counts: {
       customers: customers.length,

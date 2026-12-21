@@ -54,12 +54,12 @@ export default function Layout({ onLogout }: { onLogout: () => void }) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <NavLink to="/" className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-lg font-bold text-white">
-              দ
+              A
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-base font-bold text-stone-900">দর্জি মামা</span>
+              <span className="block truncate text-base font-bold text-stone-900">AL MUSA TAILOR</span>
               <span className="block truncate text-[11px] font-medium uppercase tracking-wider text-stone-500">
-                Dorji Mama · Tailor Shop
+                Owner: MD SALAM, MD ARSAD
               </span>
             </span>
           </NavLink>

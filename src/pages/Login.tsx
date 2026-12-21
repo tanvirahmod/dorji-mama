@@ -32,10 +32,10 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-10">
       <div className="mb-6 flex flex-col items-center text-center">
         <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-700 text-3xl font-bold text-white shadow-lg shadow-emerald-900/20">
-          দ
+          A
         </span>
-        <h1 className="mt-4 text-2xl font-bold text-stone-900">দর্জি মামা</h1>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Dorji Mama · Tailor Shop</p>
+        <h1 className="mt-4 text-2xl font-bold text-stone-900">AL MUSA TAILOR</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-stone-500">Owner: MD SALAM, MD ARSAD</p>
       </div>
 
       <form onSubmit={handleSubmit} className="card w-full max-w-sm p-6">

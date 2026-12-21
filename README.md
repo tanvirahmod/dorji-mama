@@ -1,4 +1,4 @@
-# দর্জি মামা (Dorji Mama) — Tailor Shop Manager
+# AL MUSA TAILOR — Tailor Shop Manager
 
 A simple, mobile-friendly full-stack web app for a Bangladeshi tailoring shop.
 One Node.js (Express) service serves the API and the React frontend. Data lives in Turso (libSQL).

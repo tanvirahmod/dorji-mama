@@ -65,8 +65,8 @@ export default function OrderSlip() {
       {/* Slip: 80mm thermal width, also fine on A5 / A4 */}
       <article className="mx-auto w-[80mm] max-w-[calc(100%-1.5rem)] bg-white p-3 text-[11px] leading-snug text-black shadow-lg print:max-w-[80mm] print:p-0 print:shadow-none">
         <header className="border-b border-dashed border-black pb-2 text-center">
-          <h1 className="text-lg font-extrabold tracking-tight">দর্জি মামা</h1>
-          <p className="text-[12px] font-bold uppercase tracking-[0.15em]">Dorji Mama</p>
+          <h1 className="text-lg font-extrabold tracking-tight">AL MUSA TAILOR</h1>
+          <p className="text-[12px] font-bold uppercase tracking-[0.15em]">Owner: MD SALAM, MD ARSAD</p>
           <p className="text-[10px]">Tailoring &amp; Fashion · Order Slip</p>
         </header>
 
@@ -209,7 +209,7 @@ export default function OrderSlip() {
         <footer className="mt-3 border-t border-dashed border-black pt-2 text-center">
           <p className="font-semibold">Please bring this slip at delivery.</p>
           <p>ডেলিভারির সময় এই রসিদটি আনুন।</p>
-          <p className="mt-1 text-[10px]">ধন্যবাদ · Thank you for choosing Dorji Mama</p>
+          <p className="mt-1 text-[10px]">ধন্যবাদ · Thank you for choosing AL MUSA TAILOR</p>
         </footer>
       </article>
     </div>

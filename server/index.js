@@ -796,7 +796,8 @@ app.get(
       all('SELECT * FROM payments ORDER BY id'),
     ]);
     const payload = {
-      shop: 'Dorji Mama',
+      shop: 'AL MUSA TAILOR',
+      owner: 'MD SALAM, MD ARSAD',
       exported_at: nowIso(),
       counts: {
         customers: customers.length,
@@ -872,7 +873,7 @@ async function start() {
     // Keep the server up: /api/health will fail clearly and the UI shows an error.
   }
   const server = app.listen(PORT, HOST, () => {
-    console.log(`[server] Dorji Mama listening on http://${HOST}:${PORT} (${IS_PROD ? 'production' : 'development'})`);
+    console.log(`[server] AL MUSA TAILOR listening on http://${HOST}:${PORT} (${IS_PROD ? 'production' : 'development'})`);
   });
 
   // Graceful shutdown for containers (Coolify / Docker send SIGTERM on redeploy).

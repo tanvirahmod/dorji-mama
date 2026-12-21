@@ -2,7 +2,7 @@
   "name": "dorji-mama",
   "private": true,
   "version": "1.0.0",
-  "description": "Dorji Mama - lightweight tailoring shop manager (Express + Turso + Vite React)",
+  "description": "AL MUSA TAILOR - lightweight tailoring shop manager (Express + Turso + Vite React)",
   "type": "module",
   "engines": {
     "node": ">=20"
