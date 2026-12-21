@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function isoToDisplay(iso: string): string {
   if (!iso) return '';
@@ -34,9 +34,13 @@ export default function DateField({
   id?: string;
 }) {
   const [text, setText] = useState(isoToDisplay(value));
+  const prevValue = useRef(value);
 
   useEffect(() => {
-    setText(isoToDisplay(value));
+    if (value !== prevValue.current) {
+      setText(isoToDisplay(value));
+      prevValue.current = value;
+    }
   }, [value]);
 
   return (

@@ -167,7 +167,6 @@ export default function Dashboard() {
   }, [fromDate, toDate]);
 
   useEffect(() => {
-    setLoading(true);
     load();
   }, [load]);
 
