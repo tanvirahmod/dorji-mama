@@ -256,7 +256,7 @@ function GarmentManager() {
                       {editingId === item.id ? (
                         <>
                           <select
-                            className="input w-24"
+                            className="input w-full min-w-0 sm:w-24"
                             value={editCategory}
                             onChange={(e) => setEditCategory(e.target.value as 'Men' | 'Women')}
                           >
@@ -267,13 +267,13 @@ function GarmentManager() {
                             ))}
                           </select>
                           <input
-                            className="input flex-1"
+                            className="input flex-1 min-w-0"
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
                             placeholder="Garment name"
                           />
                           <input
-                            className="input flex-1"
+                            className="input flex-1 min-w-0"
                             value={editBn}
                             onChange={(e) => setEditBn(e.target.value)}
                             placeholder="Bengali name"
@@ -342,9 +342,9 @@ function GarmentManager() {
                               <p className="text-xs font-semibold text-stone-600">Measurement fields</p>
                               <ul className="space-y-2">
                                 {fieldsDraft.map((f, idx) => (
-                                  <li key={idx} className="flex flex-wrap items-center gap-2">
+                                  <li key={idx} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                     <input
-                                      className="input flex-1"
+                                      className="input w-full min-w-0 sm:flex-1"
                                       value={f.en}
                                       onChange={(e) =>
                                         setFieldsDraft((prev) =>
@@ -354,7 +354,7 @@ function GarmentManager() {
                                       placeholder="Field name (e.g. Length)"
                                     />
                                     <input
-                                      className="input flex-1"
+                                      className="input w-full min-w-0 sm:flex-1"
                                       value={f.bn}
                                       onChange={(e) =>
                                         setFieldsDraft((prev) =>
@@ -366,7 +366,7 @@ function GarmentManager() {
                                     <button
                                       type="button"
                                       onClick={() => removeField(idx)}
-                                      className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"
+                                      className="self-end rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600 sm:self-auto"
                                       aria-label="Remove field"
                                     >
                                       ✕
