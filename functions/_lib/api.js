@@ -128,13 +128,30 @@ const MIGRATIONS = [
 // One client per isolate (reused across requests). Works with libsql:// and https:// Turso URLs.
 let dbCache = null;
 
+// Trim spaces and matching quotes that can be pasted into dashboard env vars.
+function cleanEnv(value) {
+  let s = str(value);
+  if (s.length >= 2 && ((s[0] === '"' && s[s.length - 1] === '"') || (s[0] === "'" && s[s.length - 1] === "'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
+
 function getDb(env) {
-  const url = env.TURSO_DATABASE_URL;
+  const url = cleanEnv(env.TURSO_DATABASE_URL);
+  const authToken = cleanEnv(env.TURSO_AUTH_TOKEN);
   if (!url) throw new HttpError(500, 'TURSO_DATABASE_URL is not configured on the server.');
-  if (!dbCache || dbCache.url !== url) {
+  if (!/^(libsql|https?):\/\//i.test(url)) {
+    throw new HttpError(500, 'TURSO_DATABASE_URL must start with libsql:// or https://.');
+  }
+  if (url.startsWith('libsql://') && !authToken) {
+    throw new HttpError(500, 'TURSO_AUTH_TOKEN is not configured on the server.');
+  }
+  const cacheKey = `${url}\n${authToken}`;
+  if (!dbCache || dbCache.url !== cacheKey) {
     dbCache = {
-      url,
-      client: createClient({ url, authToken: env.TURSO_AUTH_TOKEN || undefined }),
+      url: cacheKey,
+      client: createClient({ url, authToken: authToken || undefined }),
       ready: null,
     };
   }
@@ -1198,9 +1215,16 @@ export async function handleApi(request, env) {
   try {
     // Public routes: health and login.
     if (method === 'GET' && path === '/api/health') {
-      const client = await getClient(env);
-      await get(client, 'SELECT 1 AS ok');
-      return json({ ok: true, time: nowIso() });
+      try {
+        const client = await getClient(env);
+        await get(client, 'SELECT 1 AS ok');
+        return json({ ok: true, time: nowIso() });
+      } catch (err) {
+        if (err instanceof HttpError) throw err;
+        console.error('[api] health database error:', err);
+        const detail = String(err?.message || err || 'Unknown database error').slice(0, 240);
+        return json({ ok: false, error: 'Database connection failed.', detail }, 500);
+      }
     }
 
     if (method === 'POST' && path === '/api/login') {
