@@ -14,6 +14,7 @@ export interface GarmentPreset {
   bn: string;
   category: GarmentCategory;
   fields: GarmentField[];
+  defaultPrice?: number | null;
 }
 
 const F = (key: string, en: string, bn: string): GarmentField => ({ key, en, bn });
@@ -311,6 +312,7 @@ export function toPreset(item: GarmentItem): GarmentPreset {
     bn: item.bn || staticPreset?.bn || '',
     category: item.category,
     fields: parseGarmentFields(item),
+    defaultPrice: item.default_price ?? null,
   };
 }
 

@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { useBn } from '../lib/prefs';
 import { useGarments } from '../lib/garments-context';
 import { CUSTOM_GARMENT_FIELDS, parseGarmentFields } from '../lib/garments';
+import { taka } from '../lib/format';
 import type { GarmentItem } from '../lib/types';
 
 function ToggleRow({
@@ -49,11 +50,13 @@ function GarmentManager() {
   const [newCategory, setNewCategory] = useState<'Men' | 'Women'>('Men');
   const [newName, setNewName] = useState('');
   const [newBn, setNewBn] = useState('');
+  const [newPrice, setNewPrice] = useState('');
 
   // Edit state
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState('');
   const [editBn, setEditBn] = useState('');
+  const [editPrice, setEditPrice] = useState('');
   const [editCategory, setEditCategory] = useState<'Men' | 'Women'>('Men');
 
   // Measurement fields edit state
@@ -95,10 +98,12 @@ function GarmentManager() {
         category: newCategory,
         name: newName.trim(),
         bn: newBn.trim() || null,
+        default_price: newPrice.trim() === '' ? null : Number(newPrice),
         fields: CUSTOM_GARMENT_FIELDS.map((f) => ({ key: f.key, en: f.en, bn: f.bn })),
       });
       setNewName('');
       setNewBn('');
+      setNewPrice('');
       await refreshAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add the garment.');
@@ -111,6 +116,7 @@ function GarmentManager() {
     setEditingId(item.id);
     setEditName(item.name);
     setEditBn(item.bn ?? '');
+    setEditPrice(item.default_price != null ? String(item.default_price) : '');
     setEditCategory(item.category);
   };
 
@@ -163,6 +169,7 @@ function GarmentManager() {
         category: editCategory,
         name: editName.trim(),
         bn: editBn.trim() || null,
+        default_price: editPrice.trim() === '' ? null : Number(editPrice),
       });
       setEditingId(null);
       await refreshAll();
@@ -201,7 +208,7 @@ function GarmentManager() {
       </div>
 
       {/* Add new */}
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <select
           className="input"
           value={newCategory}
@@ -224,6 +231,13 @@ function GarmentManager() {
           value={newBn}
           onChange={(e) => setNewBn(e.target.value)}
           placeholder="Bengali name (optional)"
+        />
+        <input
+          className="input"
+          value={newPrice}
+          onChange={(e) => setNewPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+          inputMode="decimal"
+          placeholder="Default price ৳"
         />
         <button type="button" onClick={handleAdd} disabled={busy} className="btn-primary">
           {busy ? 'Adding…' : 'Add Item'}
@@ -278,6 +292,13 @@ function GarmentManager() {
                             onChange={(e) => setEditBn(e.target.value)}
                             placeholder="Bengali name"
                           />
+                          <input
+                            className="input w-28 min-w-0"
+                            value={editPrice}
+                            onChange={(e) => setEditPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+                            inputMode="decimal"
+                            placeholder="Price ৳"
+                          />
                           <button
                             type="button"
                             onClick={() => saveEdit(item.id)}
@@ -298,13 +319,16 @@ function GarmentManager() {
                               {showBn && item.bn && (
                                 <span className="ml-1.5 text-xs font-normal text-stone-500">{item.bn}</span>
                               )}
+                              <span className="ml-2 text-xs font-medium text-stone-500">
+                                {item.default_price != null ? taka(item.default_price) : 'No default price'}
+                              </span>
                             </span>
                             <button
                               type="button"
                               onClick={() => startEdit(item)}
                               className="btn-secondary btn-sm"
                             >
-                              Rename
+                              Edit
                             </button>
                             <button
                               type="button"

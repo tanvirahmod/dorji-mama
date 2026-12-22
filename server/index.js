@@ -224,6 +224,13 @@ function cleanGarmentFields(input) {
   return out;
 }
 
+function cleanGarmentPrice(input) {
+  if (input === undefined || input === null || input === '') return null;
+  const n = Number(input);
+  if (!Number.isFinite(n) || n < 0) throw new HttpError(400, 'Default price must be a number.');
+  return Math.round(n * 100) / 100;
+}
+
 // ---------------------------------------------------------------- app
 
 const app = express();
@@ -918,12 +925,13 @@ app.post(
     if (!name) throw new HttpError(400, 'Garment name is required.');
     const fields = cleanGarmentFields(b.fields);
     const fieldsJson = fields === null ? null : JSON.stringify(fields);
+    const defaultPrice = cleanGarmentPrice(b.default_price);
     const now = nowIso();
     const maxRow = await get('SELECT COALESCE(MAX(sort_order), 0) AS m FROM garments WHERE category = ?', [category]);
     const sortOrder = Number(maxRow?.m ?? 0) + 1;
     const result = await run(
-      `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at, fields_json) VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`,
-      [category, name, bn, sortOrder, now, now, fieldsJson]
+      `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at, fields_json, default_price) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+      [category, name, bn, sortOrder, now, now, fieldsJson, defaultPrice]
     );
     res.status(201).json(await get('SELECT * FROM garments WHERE id = ?', [Number(result.lastInsertRowid)]));
   })
@@ -944,10 +952,11 @@ app.put(
     const fieldsJson = fields === null ? (b.fields !== undefined ? null : existing.fields_json) : JSON.stringify(fields);
     // If fields not provided, keep existing
     const finalFieldsJson = b.fields !== undefined ? fieldsJson : existing.fields_json;
+    const defaultPrice = b.default_price !== undefined ? cleanGarmentPrice(b.default_price) : existing.default_price;
     const now = nowIso();
     await run(
-      `UPDATE garments SET category = ?, name = ?, bn = ?, fields_json = ?, updated_at = ? WHERE id = ?`,
-      [category, name, bn, finalFieldsJson, now, id]
+      `UPDATE garments SET category = ?, name = ?, bn = ?, fields_json = ?, default_price = ?, updated_at = ? WHERE id = ?`,
+      [category, name, bn, finalFieldsJson, defaultPrice, now, id]
     );
     res.json(await get('SELECT * FROM garments WHERE id = ?', [id]));
   })

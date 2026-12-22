@@ -107,7 +107,8 @@ const MIGRATIONS = [
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT ${NOW},
     updated_at TEXT NOT NULL DEFAULT ${NOW},
-    fields_json TEXT
+    fields_json TEXT,
+    default_price REAL
   )`,
 ];
 
@@ -150,6 +151,11 @@ export async function migrate() {
   }
   try {
     await db.execute('ALTER TABLE garments ADD COLUMN fields_json TEXT');
+  } catch {
+    // column already exists
+  }
+  try {
+    await db.execute('ALTER TABLE garments ADD COLUMN default_price REAL');
   } catch {
     // column already exists
   }

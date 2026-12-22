@@ -121,7 +121,8 @@ const MIGRATIONS = [
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT ${NOW},
     updated_at TEXT NOT NULL DEFAULT ${NOW},
-    fields_json TEXT
+    fields_json TEXT,
+    default_price REAL
   )`,
 ];
 
@@ -197,6 +198,11 @@ async function migrate(client) {
   }
   try {
     await run(client, 'ALTER TABLE garments ADD COLUMN fields_json TEXT');
+  } catch {
+    // column already exists
+  }
+  try {
+    await run(client, 'ALTER TABLE garments ADD COLUMN default_price REAL');
   } catch {
     // column already exists
   }
@@ -455,6 +461,13 @@ function cleanGarmentFields(input) {
     if (out.length >= 60) break;
   }
   return out;
+}
+
+function cleanGarmentPrice(input) {
+  if (input === undefined || input === null || input === '') return null;
+  const n = Number(input);
+  if (!Number.isFinite(n) || n < 0) throw new HttpError(400, 'Default price must be a number.');
+  return Math.round(n * 100) / 100;
 }
 
 // ---------------------------------------------------------------- response helpers
@@ -1116,13 +1129,14 @@ route('POST', '/api/garments', async ({ request, env }) => {
   if (!name) throw new HttpError(400, 'Garment name is required.');
   const fields = cleanGarmentFields(b.fields);
   const fieldsJson = fields === null ? null : JSON.stringify(fields);
+  const defaultPrice = cleanGarmentPrice(b.default_price);
   const now = nowIso();
   const maxRow = await get(client, 'SELECT COALESCE(MAX(sort_order), 0) AS m FROM garments WHERE category = ?', [category]);
   const sortOrder = Number(maxRow?.m ?? 0) + 1;
   const result = await run(
     client,
-    `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at, fields_json) VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`,
-    [category, name, bn, sortOrder, now, now, fieldsJson]
+    `INSERT INTO garments (category, name, bn, preset_key, sort_order, created_at, updated_at, fields_json, default_price) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
+    [category, name, bn, sortOrder, now, now, fieldsJson, defaultPrice]
   );
   return json(await get(client, 'SELECT * FROM garments WHERE id = ?', [Number(result.lastInsertRowid)]), 201);
 });
@@ -1139,11 +1153,12 @@ route('PUT', '/api/garments/:id', async ({ params, request, env }) => {
   if (!name) throw new HttpError(400, 'Garment name is required.');
   const fields = b.fields !== undefined ? cleanGarmentFields(b.fields) : null;
   const finalFieldsJson = b.fields !== undefined ? (fields === null ? null : JSON.stringify(fields)) : existing.fields_json;
+  const defaultPrice = b.default_price !== undefined ? cleanGarmentPrice(b.default_price) : existing.default_price;
   const now = nowIso();
   await run(
     client,
-    `UPDATE garments SET category = ?, name = ?, bn = ?, fields_json = ?, updated_at = ? WHERE id = ?`,
-    [category, name, bn, finalFieldsJson, now, id]
+    `UPDATE garments SET category = ?, name = ?, bn = ?, fields_json = ?, default_price = ?, updated_at = ? WHERE id = ?`,
+    [category, name, bn, finalFieldsJson, defaultPrice, now, id]
   );
   return json(await get(client, 'SELECT * FROM garments WHERE id = ?', [id]));
 });

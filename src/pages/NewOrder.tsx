@@ -70,6 +70,7 @@ export default function NewOrder() {
   const [fabric, setFabric] = useState<FabricSource>('Customer Supplied');
   const [deliveryDate, setDeliveryDate] = useState(datePlusDays(7));
   const [total, setTotal] = useState('');
+  const autoPricedGarment = useRef<string | null>(null);
   const [discount, setDiscount] = useState('');
   const [advance, setAdvance] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('Cash');
@@ -77,6 +78,13 @@ export default function NewOrder() {
 
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Fill Total Amount with the garment's default price when the garment changes.
+  useEffect(() => {
+    if (autoPricedGarment.current === preset.id) return;
+    autoPricedGarment.current = preset.id;
+    setTotal(preset.defaultPrice != null ? String(preset.defaultPrice) : '');
+  }, [preset.id, preset.defaultPrice]);
 
   const loadCustomer = useCallback(async (id: number) => {
     setLoadingCustomer(true);
