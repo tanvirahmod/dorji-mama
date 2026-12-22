@@ -211,6 +211,7 @@ function GarmentManager() {
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         <select
           className="input"
+          aria-label="Garment category"
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value as 'Men' | 'Women')}
         >
@@ -221,25 +222,30 @@ function GarmentManager() {
           ))}
         </select>
         <input
-          className="input sm:col-span-1"
+          className="input min-w-0"
+          aria-label="Garment name"
+          autoComplete="off"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Garment name (e.g. Sherwani)"
         />
         <input
-          className="input"
+          className="input min-w-0"
+          aria-label="Bengali name"
+          autoComplete="off"
           value={newBn}
           onChange={(e) => setNewBn(e.target.value)}
           placeholder="Bengali name (optional)"
         />
         <input
-          className="input"
+          className="input min-w-0"
+          aria-label="Default price in taka"
           value={newPrice}
           onChange={(e) => setNewPrice(e.target.value.replace(/[^0-9.]/g, ''))}
           inputMode="decimal"
           placeholder="Default price ৳"
         />
-        <button type="button" onClick={handleAdd} disabled={busy} className="btn-primary">
+        <button type="button" onClick={handleAdd} disabled={busy} className="btn-primary min-h-[44px] justify-center">
           {busy ? 'Adding…' : 'Add Item'}
         </button>
       </div>
@@ -265,12 +271,13 @@ function GarmentManager() {
                   {rows.map((item) => (
                     <li
                       key={item.id}
-                      className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2"
+                      className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 sm:py-2"
                     >
                       {editingId === item.id ? (
-                        <>
+                        <div className="grid w-full gap-2 sm:flex sm:flex-wrap sm:items-center">
                           <select
-                            className="input w-full min-w-0 sm:w-24"
+                            className="input min-w-0 sm:w-24"
+                            aria-label="Garment category"
                             value={editCategory}
                             onChange={(e) => setEditCategory(e.target.value as 'Men' | 'Women')}
                           >
@@ -281,108 +288,123 @@ function GarmentManager() {
                             ))}
                           </select>
                           <input
-                            className="input flex-1 min-w-0"
+                            className="input min-w-0 sm:flex-1"
+                            aria-label="Garment name"
+                            autoComplete="off"
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
                             placeholder="Garment name"
                           />
                           <input
-                            className="input flex-1 min-w-0"
+                            className="input min-w-0 sm:flex-1"
+                            aria-label="Bengali name"
+                            autoComplete="off"
                             value={editBn}
                             onChange={(e) => setEditBn(e.target.value)}
                             placeholder="Bengali name"
                           />
                           <input
-                            className="input w-28 min-w-0"
+                            className="input min-w-0 sm:w-28"
+                            aria-label="Default price in taka"
                             value={editPrice}
                             onChange={(e) => setEditPrice(e.target.value.replace(/[^0-9.]/g, ''))}
                             inputMode="decimal"
                             placeholder="Price ৳"
                           />
-                          <button
-                            type="button"
-                            onClick={() => saveEdit(item.id)}
-                            disabled={busy}
-                            className="btn-primary btn-sm"
-                          >
-                            Save
-                          </button>
-                          <button type="button" onClick={cancelEdit} className="btn-secondary btn-sm">
-                            Cancel
-                          </button>
-                        </>
+                          <div className="grid grid-cols-2 gap-2 sm:flex">
+                            <button
+                              type="button"
+                              onClick={() => saveEdit(item.id)}
+                              disabled={busy}
+                              className="btn-primary min-h-[44px] justify-center sm:min-h-0"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEdit}
+                              className="btn-secondary min-h-[44px] justify-center sm:min-h-0"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
                       ) : (
                         <div className="w-full space-y-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="flex-1 text-sm font-semibold text-stone-900">
-                              {item.name}
-                              {showBn && item.bn && (
-                                <span className="ml-1.5 text-xs font-normal text-stone-500">{item.bn}</span>
-                              )}
-                              <span className="ml-2 text-xs font-medium text-stone-500">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <span className="min-w-0 text-sm font-semibold text-stone-900">
+                              <span className="block break-words">
+                                {item.name}
+                                {showBn && item.bn && (
+                                  <span className="ml-1.5 text-xs font-normal text-stone-500">{item.bn}</span>
+                                )}
+                              </span>
+                              <span className="mt-1 block text-xs font-medium text-stone-500 sm:mt-0 sm:inline sm:ml-2">
                                 {item.default_price != null ? taka(item.default_price) : 'No default price'}
                               </span>
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => startEdit(item)}
-                              className="btn-secondary btn-sm"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => (fieldsItemId === item.id ? cancelFields() : startFields(item))}
-                              className="btn-secondary btn-sm"
-                            >
-                              {fieldsItemId === item.id ? 'Close Fields' : 'Fields'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(item)}
-                              className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"
-                              title="Delete this garment"
-                              aria-label="Delete this garment"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className="h-4 w-4"
+                            <div className="flex shrink-0 flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => startEdit(item)}
+                                className="btn-secondary min-h-[44px] flex-1 justify-center sm:min-h-0 sm:flex-none"
                               >
-                                <polyline points="3 6 5 6 21 6" />
-                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                <path d="M10 11v6M14 11v6" />
-                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                              </svg>
-                            </button>
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => (fieldsItemId === item.id ? cancelFields() : startFields(item))}
+                                className="btn-secondary min-h-[44px] flex-1 justify-center sm:min-h-0 sm:flex-none"
+                              >
+                                {fieldsItemId === item.id ? 'Close Fields' : 'Fields'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(item)}
+                                className="btn-danger min-h-[44px] flex-1 justify-center sm:min-h-0 sm:flex-none"
+                                title={`Delete ${item.name}`}
+                                aria-label={`Delete ${item.name}`}
+                              >
+                                Delete
+                              </button>
+                            </div>
                           </div>
                           {fieldsItemId === item.id && (
                             <div className="space-y-2 rounded-xl bg-stone-50 p-3">
-                              <p className="text-xs font-semibold text-stone-600">Measurement fields</p>
+                              <div>
+                                <p className="text-xs font-semibold text-stone-600">
+                                  Measurement fields for {item.name}
+                                </p>
+                                <p className="mt-0.5 text-xs text-stone-500">
+                                  Change a name, add a new field, or remove a field you do not need.
+                                </p>
+                              </div>
                               <ul className="space-y-2">
                                 {fieldsDraft.map((f, idx) => (
                                   <li key={idx} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="text-xs font-semibold text-stone-600">
+                                      <span className="min-w-0 text-xs font-semibold text-stone-600">
                                         Measurement field {idx + 1}
+                                        {f.en.trim() !== '' && (
+                                          <span className="block truncate text-[11px] font-normal text-stone-400">
+                                            {f.en}
+                                          </span>
+                                        )}
                                       </span>
                                       <button
                                         type="button"
                                         onClick={() => removeField(idx)}
-                                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
-                                        aria-label="Remove field"
+                                        className="min-h-[44px] shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                                        aria-label={`Remove measurement field ${idx + 1}`}
                                       >
-                                        Remove
+                                        Remove field {idx + 1}
                                       </button>
                                     </div>
                                     <div className="flex flex-col gap-2 sm:flex-row">
                                       <input
                                         className="input w-full min-w-0 sm:flex-1"
+                                        aria-label={`Field ${idx + 1} English name`}
+                                        autoComplete="off"
                                         value={f.en}
                                         onChange={(e) =>
                                           setFieldsDraft((prev) =>
@@ -393,6 +415,8 @@ function GarmentManager() {
                                       />
                                       <input
                                         className="input w-full min-w-0 sm:flex-1"
+                                        aria-label={`Field ${idx + 1} Bengali name`}
+                                        autoComplete="off"
                                         value={f.bn}
                                         onChange={(e) =>
                                           setFieldsDraft((prev) =>
@@ -405,21 +429,31 @@ function GarmentManager() {
                                   </li>
                                 ))}
                               </ul>
-                              <div className="flex flex-wrap gap-2">
-                                <button type="button" onClick={addField} className="btn-secondary btn-sm">
-                                  + Add Field
-                                </button>
+                              <div className="sticky bottom-0 z-10 -mx-3 space-y-2 border-t border-stone-200 bg-stone-50/95 px-3 pb-1 pt-2 backdrop-blur sm:static sm:mx-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:space-y-0 sm:border-0 sm:bg-transparent sm:p-0">
                                 <button
                                   type="button"
-                                  onClick={() => saveFields(item.id)}
-                                  disabled={fieldsBusy}
-                                  className="btn-primary btn-sm"
+                                  onClick={addField}
+                                  className="btn-secondary min-h-[44px] w-full justify-center sm:min-h-0 sm:w-auto"
                                 >
-                                  {fieldsBusy ? 'Saving…' : 'Save Fields'}
+                                  + Add Field
                                 </button>
-                                <button type="button" onClick={cancelFields} className="btn-secondary btn-sm">
-                                  Cancel
-                                </button>
+                                <div className="grid grid-cols-2 gap-2 sm:flex">
+                                  <button
+                                    type="button"
+                                    onClick={() => saveFields(item.id)}
+                                    disabled={fieldsBusy}
+                                    className="btn-primary min-h-[44px] justify-center sm:min-h-0"
+                                  >
+                                    {fieldsBusy ? 'Saving…' : 'Save Fields'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={cancelFields}
+                                    className="btn-secondary min-h-[44px] justify-center sm:min-h-0"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
                               </div>
                             </div>
                           )}
