@@ -1,4 +1,10 @@
-import { useEffect, useState } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { api } from '../lib/api';
 import { useBn } from '../lib/prefs';
 import { useGarments } from '../lib/garments-context';
@@ -35,6 +41,39 @@ function ToggleRow({
         className="mt-1 h-5 w-5 shrink-0 accent-emerald-700"
       />
     </label>
+  );
+}
+
+/** A one-line field that grows to show all typed text, so long names are never cut off. */
+function GrowingInput({
+  value,
+  onChange,
+  className = '',
+  ...rest
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'rows'> & {
+  onChange: (value: string) => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/[\r\n]+/g, ' '))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.preventDefault();
+      }}
+      className={`input min-h-[48px] resize-none overflow-hidden py-3 leading-snug ${className}`}
+      {...rest}
+    />
   );
 }
 
@@ -197,7 +236,7 @@ function GarmentManager() {
   const categories: Array<'Men' | 'Women'> = showWomen ? ['Men', 'Women'] : ['Men'];
 
   return (
-    <section className="card space-y-4 p-4 sm:p-5">
+    <section className="card space-y-4 p-3 sm:p-5">
       <div>
         <h2 className="text-base font-bold text-stone-900">
           Garment Items {showBn && <span className="bn ml-1">পোশাকের তালিকা</span>}
@@ -208,44 +247,54 @@ function GarmentManager() {
       </div>
 
       {/* Add new */}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <select
-          className="input"
-          aria-label="Garment category"
-          value={newCategory}
-          onChange={(e) => setNewCategory(e.target.value as 'Men' | 'Women')}
-        >
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <input
-          className="input min-w-0"
-          aria-label="Garment name"
-          autoComplete="off"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="Garment name (e.g. Sherwani)"
-        />
-        <input
-          className="input min-w-0"
-          aria-label="Bengali name"
-          autoComplete="off"
-          value={newBn}
-          onChange={(e) => setNewBn(e.target.value)}
-          placeholder="Bengali name (optional)"
-        />
-        <input
-          className="input min-w-0"
-          aria-label="Default price in taka"
-          value={newPrice}
-          onChange={(e) => setNewPrice(e.target.value.replace(/[^0-9.]/g, ''))}
-          inputMode="decimal"
-          placeholder="Default price ৳"
-        />
-        <button type="button" onClick={handleAdd} disabled={busy} className="btn-primary min-h-[44px] justify-center">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <label className="block">
+          <span className="label">Category</span>
+          <select
+            className="input min-w-0 py-3"
+            aria-label="Garment category"
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value as 'Men' | 'Women')}
+          >
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="label">Garment name</span>
+          <GrowingInput
+            aria-label="Garment name"
+            autoComplete="off"
+            value={newName}
+            onChange={setNewName}
+            placeholder="e.g. Sherwani"
+          />
+        </label>
+        <label className="block">
+          <span className="label">Bengali name</span>
+          <GrowingInput
+            aria-label="Bengali name"
+            autoComplete="off"
+            value={newBn}
+            onChange={setNewBn}
+            placeholder="e.g. শেরওয়ানি (optional)"
+          />
+        </label>
+        <label className="block">
+          <span className="label">Default price (৳)</span>
+          <input
+            className="input min-w-0 py-3"
+            aria-label="Default price in taka"
+            value={newPrice}
+            onChange={(e) => setNewPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+            inputMode="decimal"
+            placeholder="0"
+          />
+        </label>
+        <button type="button" onClick={handleAdd} disabled={busy} className="btn-primary min-h-[48px] justify-center">
           {busy ? 'Adding…' : 'Add Item'}
         </button>
       </div>
@@ -271,59 +320,75 @@ function GarmentManager() {
                   {rows.map((item) => (
                     <li
                       key={item.id}
-                      className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2.5 sm:py-2"
+                      className={
+                        editingId === item.id
+                          ? 'rounded-xl border-2 border-emerald-500 bg-emerald-50/40 p-2 sm:p-3'
+                          : 'rounded-xl border border-stone-200 bg-white px-2.5 py-2.5 sm:px-3 sm:py-2'
+                      }
                     >
                       {editingId === item.id ? (
-                        <div className="grid w-full gap-2 sm:flex sm:flex-wrap sm:items-center">
-                          <select
-                            className="input min-w-0 sm:w-24"
-                            aria-label="Garment category"
-                            value={editCategory}
-                            onChange={(e) => setEditCategory(e.target.value as 'Men' | 'Women')}
-                          >
-                            {categories.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                          <input
-                            className="input min-w-0 sm:flex-1"
-                            aria-label="Garment name"
-                            autoComplete="off"
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            placeholder="Garment name"
-                          />
-                          <input
-                            className="input min-w-0 sm:flex-1"
-                            aria-label="Bengali name"
-                            autoComplete="off"
-                            value={editBn}
-                            onChange={(e) => setEditBn(e.target.value)}
-                            placeholder="Bengali name"
-                          />
-                          <input
-                            className="input min-w-0 sm:w-28"
-                            aria-label="Default price in taka"
-                            value={editPrice}
-                            onChange={(e) => setEditPrice(e.target.value.replace(/[^0-9.]/g, ''))}
-                            inputMode="decimal"
-                            placeholder="Price ৳"
-                          />
-                          <div className="grid grid-cols-2 gap-2 sm:flex">
+                        <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
+                          <label className="block sm:w-28">
+                            <span className="label">Category</span>
+                            <select
+                              className="input min-w-0 py-3 text-[17px]"
+                              aria-label="Garment category"
+                              value={editCategory}
+                              onChange={(e) => setEditCategory(e.target.value as 'Men' | 'Women')}
+                            >
+                              {categories.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block min-w-0 sm:flex-1">
+                            <span className="label">Garment name</span>
+                            <GrowingInput
+                              className="text-[17px]"
+                              aria-label="Garment name"
+                              autoComplete="off"
+                              value={editName}
+                              onChange={setEditName}
+                              placeholder="e.g. Sherwani"
+                            />
+                          </label>
+                          <label className="block min-w-0 sm:flex-1">
+                            <span className="label">Bengali name</span>
+                            <GrowingInput
+                              className="text-[17px]"
+                              aria-label="Bengali name"
+                              autoComplete="off"
+                              value={editBn}
+                              onChange={setEditBn}
+                              placeholder="e.g. শেরওয়ানি (optional)"
+                            />
+                          </label>
+                          <label className="block min-w-0 sm:w-32">
+                            <span className="label">Default price (৳)</span>
+                            <input
+                              className="input min-w-0 py-3 text-[17px]"
+                              aria-label="Default price in taka"
+                              value={editPrice}
+                              onChange={(e) => setEditPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+                              inputMode="decimal"
+                              placeholder="0"
+                            />
+                          </label>
+                          <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
                             <button
                               type="button"
                               onClick={() => saveEdit(item.id)}
                               disabled={busy}
-                              className="btn-primary min-h-[44px] justify-center sm:min-h-0"
+                              className="btn-primary min-h-[48px] justify-center sm:min-h-0"
                             >
                               Save
                             </button>
                             <button
                               type="button"
                               onClick={cancelEdit}
-                              className="btn-secondary min-h-[44px] justify-center sm:min-h-0"
+                              className="btn-secondary min-h-[48px] justify-center sm:min-h-0"
                             >
                               Cancel
                             </button>
@@ -370,7 +435,7 @@ function GarmentManager() {
                             </div>
                           </div>
                           {fieldsItemId === item.id && (
-                            <div className="space-y-2 rounded-xl bg-stone-50 p-3">
+                            <div className="space-y-2 rounded-xl bg-stone-50 p-2.5 sm:p-3">
                               <div>
                                 <p className="text-xs font-semibold text-stone-600">
                                   Measurement fields for {item.name}
@@ -381,7 +446,7 @@ function GarmentManager() {
                               </div>
                               <ul className="space-y-2">
                                 {fieldsDraft.map((f, idx) => (
-                                  <li key={idx} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
+                                  <li key={idx} className="space-y-2 rounded-xl border border-stone-200 bg-white p-2.5 sm:p-3">
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="min-w-0 text-xs font-semibold text-stone-600">
                                         Measurement field {idx + 1}
@@ -401,30 +466,34 @@ function GarmentManager() {
                                       </button>
                                     </div>
                                     <div className="flex flex-col gap-2 sm:flex-row">
-                                      <input
-                                        className="input w-full min-w-0 sm:flex-1"
-                                        aria-label={`Field ${idx + 1} English name`}
-                                        autoComplete="off"
-                                        value={f.en}
-                                        onChange={(e) =>
-                                          setFieldsDraft((prev) =>
-                                            prev.map((x, i) => (i === idx ? { ...x, en: e.target.value } : x))
-                                          )
-                                        }
-                                        placeholder="Field name (e.g. Length)"
-                                      />
-                                      <input
-                                        className="input w-full min-w-0 sm:flex-1"
-                                        aria-label={`Field ${idx + 1} Bengali name`}
-                                        autoComplete="off"
-                                        value={f.bn}
-                                        onChange={(e) =>
-                                          setFieldsDraft((prev) =>
-                                            prev.map((x, i) => (i === idx ? { ...x, bn: e.target.value } : x))
-                                          )
-                                        }
-                                        placeholder="Bengali name"
-                                      />
+                                      <label className="block min-w-0 sm:flex-1">
+                                        <span className="label">English name</span>
+                                        <GrowingInput
+                                          aria-label={`Field ${idx + 1} English name`}
+                                          autoComplete="off"
+                                          value={f.en}
+                                          onChange={(v) =>
+                                            setFieldsDraft((prev) =>
+                                              prev.map((x, i) => (i === idx ? { ...x, en: v } : x))
+                                            )
+                                          }
+                                          placeholder="e.g. Length"
+                                        />
+                                      </label>
+                                      <label className="block min-w-0 sm:flex-1">
+                                        <span className="label">Bengali name</span>
+                                        <GrowingInput
+                                          aria-label={`Field ${idx + 1} Bengali name`}
+                                          autoComplete="off"
+                                          value={f.bn}
+                                          onChange={(v) =>
+                                            setFieldsDraft((prev) =>
+                                              prev.map((x, i) => (i === idx ? { ...x, bn: v } : x))
+                                            )
+                                          }
+                                          placeholder="e.g. লম্বা"
+                                        />
+                                      </label>
                                     </div>
                                   </li>
                                 ))}
