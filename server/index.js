@@ -49,7 +49,13 @@ const toInt = (v, fallback) => {
   return Number.isFinite(n) ? n : fallback;
 };
 const isDateStr = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-const isPhone = (v) => /^01[3-9]\d{8}$/.test(v);
+const normalizePhone = (v) => {
+  const raw = str(v);
+  if (!raw) return '';
+  const digits = raw.replace(/\D/g, '');
+  return `${raw.startsWith('+') ? '+' : ''}${digits}`;
+};
+const isPhone = (v) => /^\+?\d{6,15}$/.test(v);
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -403,14 +409,14 @@ app.post(
   ah(async (req, res) => {
     const b = req.body || {};
     const name = str(b.name);
-    const phone = str(b.phone);
+    const phone = normalizePhone(b.phone);
     const address = str(b.address) || null;
     const gender = GENDERS.includes(b.gender) ? b.gender : 'Male';
     const notes = str(b.notes) || null;
     const weight = b.weight_kg === '' || b.weight_kg === null || b.weight_kg === undefined ? null : num(b.weight_kg);
 
     if (!name) throw new HttpError(400, 'Customer name is required.');
-    if (!isPhone(phone)) throw new HttpError(400, 'Phone must be a valid Bangladeshi mobile number (01XXXXXXXXX).');
+    if (!isPhone(phone)) throw new HttpError(400, 'Phone must be a valid phone number for any country, with or without the country code.');
     if (weight !== null && (Number.isNaN(weight) || weight <= 0 || weight > 400)) {
       throw new HttpError(400, 'Weight must be a number between 1 and 400 kg.');
     }
@@ -462,7 +468,7 @@ app.put(
     const b = req.body || {};
 
     const name = b.name !== undefined ? str(b.name) : existing.name;
-    const phone = b.phone !== undefined ? str(b.phone) : existing.phone;
+    const phone = b.phone !== undefined ? normalizePhone(b.phone) : existing.phone;
     const address = b.address !== undefined ? str(b.address) || null : existing.address;
     const gender = b.gender !== undefined && GENDERS.includes(b.gender) ? b.gender : existing.gender;
     const notes = b.notes !== undefined ? str(b.notes) || null : existing.notes;
@@ -483,7 +489,7 @@ app.put(
     }
 
     if (!name) throw new HttpError(400, 'Customer name is required.');
-    if (!isPhone(phone)) throw new HttpError(400, 'Phone must be a valid Bangladeshi mobile number (01XXXXXXXXX).');
+    if (!isPhone(phone)) throw new HttpError(400, 'Phone must be a valid phone number for any country, with or without the country code.');
     if (phone !== existing.phone) {
       const dup = await get('SELECT id, name FROM customers WHERE phone = ? AND id != ?', [phone, id]);
       if (dup) throw new HttpError(409, `This phone number is already saved for ${dup.name}.`);

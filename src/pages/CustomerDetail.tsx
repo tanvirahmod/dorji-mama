@@ -14,6 +14,7 @@ import {
 import { useBn } from '../lib/prefs';
 import { useGarments } from '../lib/garments-context';
 import { findGarmentByName } from '../lib/garments';
+import { filterPhoneInput, isValidPhone, normalizePhone } from '../lib/phone';
 import {
   Field,
   GarmentPicker,
@@ -51,12 +52,16 @@ function EditCustomerForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!isValidPhone(phone)) {
+      setError('Enter a valid phone number for any country, with or without the country code.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       await api.put(`/api/customers/${customer.id}`, {
         name,
-        phone,
+        phone: normalizePhone(phone),
         gender,
         address,
         weight_kg: showWeight ? (weight === '' ? null : Number(weight)) : customer.weight_kg,
@@ -76,12 +81,14 @@ function EditCustomerForm({
         <Field label="Name *">
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
         </Field>
-        <Field label="Phone (01XXXXXXXXX) *">
+        <Field label="Phone (any country) *">
           <input
             className="input"
+            type="tel"
+            inputMode="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-            inputMode="numeric"
+            onChange={(e) => setPhone(filterPhoneInput(e.target.value))}
+            placeholder="01712345678 or +8801712345678"
             required
           />
         </Field>

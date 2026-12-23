@@ -22,6 +22,7 @@ import {
   UnitToggle,
 } from '../components/MeasurementParts';
 import DateField from '../components/DateField';
+import { filterPhoneInput, isValidPhone, normalizePhone } from '../lib/phone';
 import type {
   Customer,
   CustomerDetail,
@@ -112,7 +113,8 @@ export default function NewOrder() {
 
   useEffect(() => {
     if (customer) return;
-    const q = phone.trim().length >= 3 ? phone.trim() : name.trim();
+    const p = normalizePhone(phone);
+    const q = p.length >= 3 ? p : name.trim();
     if (!q) {
       setResults([]);
       setSearching(false);
@@ -124,7 +126,6 @@ export default function NewOrder() {
       try {
         const rows = await api.get<Customer[]>(`/api/customers?q=${encodeURIComponent(q)}`);
         if (!cancelled) {
-          const p = phone.trim();
           rows.sort((a, b) => Number(b.phone === p) - Number(a.phone === p));
           setResults(rows);
         }
@@ -146,7 +147,7 @@ export default function NewOrder() {
   }
 
   function editPhone(value: string) {
-    setPhone(value);
+    setPhone(filterPhoneInput(value));
     if (customer) setCustomer(null);
   }
 
@@ -229,16 +230,17 @@ export default function NewOrder() {
         setCustError('Enter the customer name.');
         return;
       }
-      if (!/^01[3-9]\d{8}$/.test(phone.trim())) {
-        setCustError('Enter a valid phone number like 01712345678.');
+      if (!isValidPhone(phone)) {
+        setCustError('Enter a valid phone number for any country, with or without the country code.');
         return;
       }
+      const cleanPhone = normalizePhone(phone);
       setCustError(null);
       setSaving(true);
       try {
         const created = await api.post<Customer>('/api/customers', {
           name: name.trim(),
-          phone: phone.trim(),
+          phone: cleanPhone,
           gender,
           weight_kg: showWeight ? curW : null,
         });
@@ -247,8 +249,8 @@ export default function NewOrder() {
         setSaving(false);
         if (err instanceof ApiError && err.status === 409) {
           try {
-            const rows = await api.get<Customer[]>(`/api/customers?q=${encodeURIComponent(phone.trim())}`);
-            const existing = rows.find((r) => r.phone === phone.trim());
+            const rows = await api.get<Customer[]>(`/api/customers?q=${encodeURIComponent(cleanPhone)}`);
+            const existing = rows.find((r) => r.phone === cleanPhone);
             if (existing) {
               await loadCustomer(existing.id);
               setCustError(
@@ -352,7 +354,7 @@ export default function NewOrder() {
               inputMode="tel"
               value={phone}
               onChange={(e) => editPhone(e.target.value)}
-              placeholder="01XXXXXXXXX"
+              placeholder="01712345678 or +8801712345678"
             />
           </Field>
           {!customer && (

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { fmtDate, kg } from '../lib/format';
+import { filterPhoneInput, isValidPhone, normalizePhone } from '../lib/phone';
 import { useBn } from '../lib/prefs';
 import type { Customer } from '../lib/types';
 
@@ -18,12 +19,16 @@ function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!isValidPhone(phone)) {
+      setError('Enter a valid phone number for any country, with or without the country code.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
       const created = await api.post<Customer>('/api/customers', {
         name,
-        phone,
+        phone: normalizePhone(phone),
         gender,
         address,
         weight_kg: showWeight && weight !== '' ? Number(weight) : null,
@@ -54,13 +59,14 @@ function AddCustomerForm({ onCreated, onCancel }: { onCreated: (c: Customer) => 
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rahim Uddin" required />
         </label>
         <label className="block">
-          <span className="label">Phone (01XXXXXXXXX) *</span>
+          <span className="label">Phone (any country) *</span>
           <input
             className="input"
+            type="tel"
+            inputMode="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-            placeholder="01712345678"
-            inputMode="numeric"
+            onChange={(e) => setPhone(filterPhoneInput(e.target.value))}
+            placeholder="01712345678 or +8801712345678"
             required
           />
         </label>
